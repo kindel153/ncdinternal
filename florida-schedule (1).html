@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Florida Schedule Board — NCD Internal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board-bg:#EDEAE2; --board-line:#D9D4C7; --ink:#22262B; --ink-soft:#5A5F66;
+    --header-bg:#20242B; --header-text:#F4F1E8; --card-bg:#FFFDF8; --accent:#B5563C;
+    --east:#2F6DB5; --east-bg:#DCE9FA; --west:#D9822B; --west-bg:#FDE6C8; --local:#6B7078; --local-bg:#E8E6DF;
+    --bad:#B3261E; --bad-bg:#FBE3DE; --ok:#2C7A3E; --ok-bg:#DDF5E2; --warn-bg:#FFF1CC; --warn-line:#E0B84A;
+    --shadow:3px 3px 0 rgba(34,38,43,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{ background:radial-gradient(var(--board-line) 1px, transparent 1px) 0 0/22px 22px, var(--board-bg); font-family:'IBM Plex Sans',system-ui,sans-serif; color:var(--ink); min-height:100vh; font-size:14px; }
+  header.top{ background:var(--header-bg); color:var(--header-text); padding:18px 24px 14px; border-bottom:5px solid var(--accent); }
+  .top-inner{ max-width:1300px; margin:0 auto; display:flex; flex-wrap:wrap; gap:14px 24px; align-items:flex-end; justify-content:space-between; }
+  .back{ font-size:12px; color:#C7C3B7; text-decoration:none; font-family:'Oswald',sans-serif; letter-spacing:.5px; } .back:hover{ color:#fff; }
+  header.top h1{ font-family:'Oswald',sans-serif; font-weight:700; font-size:28px; margin:2px 0 0; letter-spacing:.3px; }
+  .top-right{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:12px; color:#C7C3B7; }
+  .who{ display:flex; align-items:center; gap:6px; } .who input{ background:#2C313A; border:1px solid #4A515C; color:#fff; padding:6px 8px; font:inherit; font-size:13px; width:150px; border-radius:2px; }
+  #syncState{ display:flex; align-items:center; gap:6px; } #syncState i{ width:8px; height:8px; border-radius:50%; background:#6DBE7D; display:inline-block; } #syncState.off i{ background:#E0A63A; }
+  main{ max-width:1300px; margin:0 auto; padding:16px 24px 60px; }
+  .tabs{ display:flex; gap:4px; border-bottom:2px solid var(--ink); margin-bottom:14px; flex-wrap:wrap; }
+  .tab{ font-family:'Oswald',sans-serif; font-weight:600; font-size:14px; letter-spacing:.3px; padding:9px 16px; background:transparent; border:0; border-bottom:4px solid transparent; margin-bottom:-2px; cursor:pointer; color:var(--ink-soft); }
+  .tab.active{ color:var(--ink); border-bottom-color:var(--accent); }
+  .btn{ font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; letter-spacing:.3px; padding:7px 12px; background:var(--card-bg); color:var(--ink); border:1.5px solid var(--ink); box-shadow:2px 2px 0 rgba(34,38,43,.2); cursor:pointer; border-radius:0; }
+  .btn:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 rgba(34,38,43,.25); }
+  .btn.primary{ background:var(--ink); color:#fff; } .btn.accent{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.small{ padding:3px 8px; font-size:11.5px; box-shadow:none; } .btn.danger{ color:var(--bad); border-color:var(--bad); } .btn:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
+  input,select,textarea{ font-family:'IBM Plex Sans',sans-serif; font-size:13px; color:var(--ink); border:1.3px solid var(--board-line); background:#fff; padding:6px 8px; border-radius:2px; outline:none; }
+  input:focus,select:focus,textarea:focus{ border-color:var(--accent); }
+  .bar{ display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:12px; }
+  .seg{ display:inline-flex; border:1.5px solid var(--ink); } .seg button{ border:0; background:var(--card-bg); padding:6px 14px; font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; } .seg button.active{ background:var(--ink); color:#fff; }
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .chip-s{ padding:5px 10px; border:1.3px solid var(--ink); background:var(--card-bg); font-size:12.5px; font-weight:600; }
+  .chip-s.east{ background:var(--east-bg); border-color:var(--east); } .chip-s.west{ background:var(--west-bg); border-color:var(--west); }
+  .chip-s.bad{ background:var(--bad-bg); border-color:var(--bad); } .chip-s.ok{ background:var(--ok-bg); border-color:var(--ok); }
+  .legend{ display:flex; gap:12px; align-items:center; font-size:12px; color:var(--ink-soft); }
+  .dot{ display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:4px; vertical-align:-1px; } .dot.east{ background:var(--east); } .dot.west{ background:var(--west); } .dot.local{ background:var(--local); }
+  .banner{ padding:9px 14px; border:1.5px solid var(--warn-line); background:var(--warn-bg); margin-bottom:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .banner.locked{ background:#E6E0F4; border-color:#9A8CC9; }
+  .empty{ padding:26px; text-align:center; color:var(--ink-soft); border:1.5px dashed var(--board-line); background:rgba(255,253,248,.5); }
+  .muted{ color:var(--ink-soft); }
+
+  .wrap{ overflow:auto; border:1.5px solid var(--ink); background:var(--card-bg); box-shadow:var(--shadow); }
+  table.fgrid{ border-collapse:collapse; width:100%; min-width:860px; table-layout:fixed; }
+  table.fgrid th{ background:var(--header-bg); color:var(--header-text); font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; letter-spacing:.4px; padding:8px 10px; text-align:left; vertical-align:top; }
+  table.fgrid th.who-h{ width:190px; }
+  table.fgrid th .dd{ font-family:'IBM Plex Sans'; font-weight:500; font-size:11px; opacity:.8; display:block; }
+  table.fgrid th .mark{ display:block; margin-top:3px; font-family:'IBM Plex Sans'; font-size:10.5px; background:#fff; color:var(--ink); padding:1px 5px; border-left:4px solid var(--east); }
+  table.fgrid th .mark.west{ border-left-color:var(--west); }
+  table.fgrid td{ border-top:1px solid var(--board-line); border-left:1px solid var(--board-line); padding:4px; vertical-align:top; height:62px; }
+  table.fgrid td.pname{ border-left:0; border-left:6px solid var(--local); background:#FAF7EE; padding:8px 10px; }
+  table.fgrid td.pname.east{ border-left-color:var(--east); } table.fgrid td.pname.west{ border-left-color:var(--west); } table.fgrid td.pname.off{ opacity:.55; }
+  .pname b{ display:block; font-size:14px; } .pname .role{ font-size:11.5px; color:var(--ink-soft); } .pname .home{ display:inline-block; margin-top:3px; font-size:10.5px; font-weight:600; padding:0 6px; border-radius:8px; color:#fff; background:var(--local); }
+  .pname .home.east{ background:var(--east); } .pname .home.west{ background:var(--west); }
+  tr.grp td{ background:#E7E2D4; font-family:'Oswald',sans-serif; font-weight:600; letter-spacing:.4px; padding:5px 10px; border-top:2px solid var(--ink); height:auto; }
+  td.cell{ cursor:pointer; position:relative; } td.cell:hover{ background:#FBF6E6; } td.cell.over{ background:#FFF1CC; outline:2px dashed var(--accent); outline-offset:-3px; }
+  td.cell.multi{ background:var(--bad-bg); }
+  .locked td.cell{ cursor:default; } .locked td.cell:hover{ background:inherit; }
+  .ech{ border-left:5px solid var(--east); background:var(--east-bg); padding:3px 6px; margin-bottom:3px; font-size:12.5px; line-height:1.3; cursor:grab; position:relative; }
+  .ech.west{ border-left-color:var(--west); background:var(--west-bg); }
+  .ech .j{ font-weight:600; } .ech .n{ font-size:11px; color:var(--ink-soft); } .ech .tag{ font-size:9.5px; font-weight:700; letter-spacing:.4px; color:#fff; background:var(--east); padding:0 4px; border-radius:2px; margin-right:4px; vertical-align:1px; } .ech.west .tag{ background:var(--west); }
+  .ech .hotel{ float:right; font-size:11px; } .locked .ech{ cursor:default; }
+  .addhint{ font-size:11px; color:#B8B3A4; padding:2px 4px; } td.cell:hover .addhint{ color:var(--accent); }
+  .nch{ border:2px dashed var(--bad); background:#fff; padding:3px 6px; margin-bottom:3px; font-size:12px; cursor:pointer; border-left-width:5px; border-left-style:solid; }
+  .nch.east{ border-left-color:var(--east); } .nch.west{ border-left-color:var(--west); }
+  .nch .cnt{ font-weight:700; color:var(--bad); } .nch.covered{ border-color:var(--ok); border-style:solid; background:var(--ok-bg); } .nch.covered .cnt{ color:var(--ok); }
+  .nch.east.covered{ border-left-color:var(--east); } .nch.west.covered{ border-left-color:var(--west); }
+  tr.needrow td{ background:#FFF8F6; } tr.needrow td.pname{ border-left-color:var(--bad); }
+  .log{ margin-top:14px; font-size:12px; color:var(--ink-soft); } .log summary{ cursor:pointer; font-weight:600; color:var(--ink); } .log div{ padding:2px 0; }
+
+  table.plain{ border-collapse:collapse; width:100%; background:var(--card-bg); border:1.5px solid var(--ink); box-shadow:var(--shadow); font-size:13px; }
+  table.plain th{ background:var(--header-bg); color:var(--header-text); font-family:'Oswald',sans-serif; font-weight:600; font-size:12px; text-align:left; padding:7px 10px; }
+  table.plain td{ border-top:1px solid var(--board-line); padding:7px 10px; vertical-align:top; } table.plain tr.arch td{ opacity:.5; }
+  .coast{ display:inline-block; font-size:10.5px; font-weight:700; color:#fff; padding:1px 7px; border-radius:9px; background:var(--east); } .coast.west{ background:var(--west); } .coast.local{ background:var(--local); }
+  .mcell{ cursor:pointer; } .mcell:hover{ background:#FBF6E6; }
+  .mchip{ display:block; font-size:11.5px; border-left:4px solid var(--east); background:var(--east-bg); padding:1px 5px; margin-bottom:2px; } .mchip.west{ border-left-color:var(--west); background:var(--west-bg); }
+  .mneed{ display:block; font-size:11.5px; font-weight:700; color:var(--bad); }
+
+  .overlay{ position:fixed; inset:0; background:rgba(20,22,26,.55); display:none; align-items:flex-start; justify-content:center; z-index:50; padding:24px 14px; overflow:auto; } .overlay.open{ display:flex; }
+  .modal{ background:var(--card-bg); border:1.5px solid var(--ink); box-shadow:5px 5px 0 rgba(34,38,43,.25); width:100%; max-width:520px; padding:18px 22px 16px; }
+  .modal h2{ font-family:'Oswald',sans-serif; margin:0 0 10px; font-size:20px; }
+  .fld{ margin-bottom:10px; } .fld label.l{ display:block; font-family:'Oswald',sans-serif; font-weight:600; font-size:11px; letter-spacing:.6px; color:var(--ink-soft); margin-bottom:3px; text-transform:uppercase; }
+  .fld input[type=text],.fld input[type=date],.fld input[type=number],.fld select,.fld textarea{ width:100%; }
+  .days{ display:flex; gap:10px; flex-wrap:wrap; } .days label{ display:flex; gap:4px; align-items:center; font-size:13px; cursor:pointer; }
+  .actions{ display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:12px; align-items:center; } .actions .sp{ flex:1; }
+  .err{ color:var(--bad); font-weight:600; font-size:12.5px; min-height:16px; margin:4px 0; }
+  .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; font-size:13px; z-index:99; display:none; }
+  #printRoot{ display:none; }
+  @media print{
+    @page{ size:letter landscape; margin:.45in; }
+    body.printing{ background:#fff !important; } body.printing > *:not(#printRoot){ display:none !important; } body.printing #printRoot{ display:block !important; }
+  }
+  .pr{ font-family:'IBM Plex Sans',Arial,sans-serif; color:#111; font-size:11px; } .pr h1{ font-family:'Oswald',Arial,sans-serif; font-size:20px; margin:0 0 2px; } .pr .sub{ color:#444; margin-bottom:10px; }
+  .pr table{ width:100%; border-collapse:collapse; table-layout:fixed; } .pr th{ background:#20242B; color:#fff; padding:5px 7px; text-align:left; font-size:11px; } .pr td{ border:1px solid #bbb; padding:4px 6px; vertical-align:top; height:44px; }
+  .pr td.pn{ background:#f3f1e9; font-weight:700; width:150px; } .pr .e{ border-left:5px solid #2F6DB5; background:#DCE9FA; padding:1px 4px; margin-bottom:2px; } .pr .w{ border-left:5px solid #D9822B; background:#FDE6C8; padding:1px 4px; margin-bottom:2px; }
+  .pr .nd{ border:1.5px dashed #B3261E; padding:1px 4px; margin-bottom:2px; } .pr .foot{ margin-top:8px; color:#444; }
+  @media(max-width:800px){ main{ padding:12px; } }
+  /* central / other coast */
+  :root{ --central:#6B7078; --central-bg:#E8E6DF; }
+  .ech.central{ border-left-color:var(--central); background:var(--central-bg); } .ech.central .tag{ background:var(--central); }
+  .nch.central,.nch.central.covered{ border-left-color:var(--central); } .mchip.central{ border-left-color:var(--central); background:var(--central-bg); }
+  table.fgrid th .mark.central{ border-left-color:var(--central); } .coast.central{ background:var(--central); } .dot.central{ background:var(--central); }
+  .chip-s.central{ background:var(--central-bg); border-color:var(--central); }
+  .ech .cl{ font-size:10.5px; color:var(--ink-soft); }
+  .filters{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; } .filters input,.filters select{ font:inherit; padding:5px 8px; border:1.5px solid var(--ink); background:#fff; }
+  .st{ display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:9px; background:#E8E6DF; color:var(--ink); white-space:nowrap; } .st.act{ background:#CFE8D2; } .st.pipe{ background:#FDE6C8; } .st.done{ background:#DDDDDD; color:#555; }
+  td.amt{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } .totals{ margin:8px 0; font-weight:600; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <a class="back" href="index.html">&larr; NCD INTERNAL</a>
+      <h1>Florida Schedule Board</h1>
+    </div>
+    <div class="top-right">
+      <div class="who"><label for="whoName">Your name</label><input id="whoName" type="text" placeholder="e.g. Cory" maxlength="40" autocomplete="off"></div>
+      <div id="syncState"><i></i><span id="syncText">Loading&hellip;</span></div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="schedule">Schedule</button>
+    <button class="tab" data-tab="jobs">Jobs</button>
+    <button class="tab" data-tab="people">People</button>
+  </div>
+  <div id="view"></div>
+</main>
+<div class="overlay" id="ovl"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<div id="printRoot"></div>
+<script>
+(function(){
+'use strict';
+const SEED = {"settings":{"days":5},"people":{"p1":{"id":"p1","name":"Joey","role":"Technician \u2014 hands-on, East Coast lead","home":"east","kind":"employee","note":"","active":true,"order":1},"p2":{"id":"p2","name":"Jeff","role":"Technician + Project Manager","home":"west","kind":"employee","note":"","active":true,"order":2},"p3":{"id":"p3","name":"Mike Hayes","role":"Technician \u2014 Northwest","home":"west","kind":"employee","note":"","active":true,"order":3},"s1":{"id":"s1","name":"Crew Force \u2014 Cabler 1","role":"Subcontract cabler","home":"local","kind":"sub","note":"Reviewed rates: $36\u2013$40/hr per cabler","active":true,"order":4},"s2":{"id":"s2","name":"Crew Force \u2014 Cabler 2","role":"Subcontract cabler","home":"local","kind":"sub","note":"Reviewed rates: $36\u2013$40/hr per cabler","active":true,"order":5}},"jobs":{"j001":{"id":"j001","client":"Charlotte County Schools","name":"Charlotte Technical Center Vocational School - Video Surveillance System & Ubiquiti Antenna Upgrade","po":"P-2705/P2700336","status":"Project Completed","amount":3877.54,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j002":{"id":"j002","client":"Charlotte County Schools","name":"Reinstall Camera In Elevator At MCO","po":"W-3246 / WO-8464783","status":"Project Completed","amount":920.38,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j003":{"id":"j003","client":"Charlotte County Schools","name":"Command Center Integration (District Wide)","po":"P-2695","status":"Project Completed","amount":6777.1,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j004":{"id":"j004","client":"Charlotte County Schools","name":"Kingsway Elementary School - Video Surveillance System & Ubiquiti Antenna Upgrade","po":"W-3245","status":"Project Completed","amount":3915.17,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j005":{"id":"j005","client":"Charlotte County Schools","name":"Charlotte High School - Command Center Integration (Punta Gorda Middle)","po":"P-2380","status":"Project Completed","amount":233.05,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j006":{"id":"j006","client":"Charlotte County Schools","name":"Video Surveillance System PTZ Upgrades (District Wide)","po":"P-2747","status":"Project Completed","amount":65442.96,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j007":{"id":"j007","client":"Charlotte County Schools","name":"Charlotte Technical Center Vocational & Academy School - Video Surveillance System Additions (PTZ Installations)","po":"P-2780/ P2700338","status":"Project Completed","amount":3505.94,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j008":{"id":"j008","client":"Charlotte County Schools","name":"Charlotte High School - Video Surveillance System Additions (PTZ Installations)","po":"P-2779/ P2700338","status":"Project Completed","amount":2440.41,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j009":{"id":"j009","client":"Charlotte County Schools","name":"Port Charlotte High School - Video Surveillance System Additions (PTZ Installations)","po":"P-2778/ P2700338","status":"Project Completed","amount":3052.85,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j010":{"id":"j010","client":"Charlotte County Schools","name":"Port Charlotte Middle Schools - Video Surveillance System Additions (PTZ Installations)","po":"P-2777/ P2700338","status":"Project Completed","amount":1677.97,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j011":{"id":"j011","client":"Charlotte County Schools","name":"Digital Watchdog Video Surveillance System Licenses","po":"P-2764","status":"Project Completed","amount":3028.0,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j012":{"id":"j012","client":"Charlotte County Schools","name":"Video Surveillance Camera Pole Mounts","po":"P-2781","status":"Project Completed","amount":599.55,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j013":{"id":"j013","client":"Safeware / Charlotte County","name":"Axis Network PoE Audio Bridge Upgrade (Liberty ES, Neil Armstrong ES, Meadow Park ES, & Vineland ES)","po":"P-2718","status":"Project Started/ In Progress","amount":5498.88,"coast":"west","startDate":"","note":"Pending Meadow Park & Vineland","archived":false,"created":0},"j014":{"id":"j014","client":"Safeware / Charlotte County","name":"LA Ainger - Lockdown Strobe Light Additions","po":"W-3268/ PO4597870","status":"Project Completed","amount":3594.45,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j015":{"id":"j015","client":"Safeware / Charlotte County","name":"Recurring monthly monitoring charges for 140 Lockdown Systems (District Wide)","po":"P-2694","status":"Project Completed","amount":75600.0,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j016":{"id":"j016","client":"Safeware / Charlotte County","name":"Semi Annual Lockdown Inspection District Wide - 2026 Phase 1","po":"P-2693 / PO 4597825","status":"Project Completed","amount":11398.0,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j017":{"id":"j017","client":"Safeware / Charlotte County","name":"District Wide - Algo Audio Update District Wide","po":"All Separate Proposals","status":"Project Completed","amount":6108.0,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j018":{"id":"j018","client":"North Broward Preparatory","name":"Door Ajar Alarm System Additions","po":"P-2678","status":"Project Completed","amount":11466.86,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j019":{"id":"j019","client":"North Broward Preparatory","name":"800 Building Door Intercoms Addition (Dormitory)","po":"P-2666","status":"Project Completed","amount":8119.16,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j020":{"id":"j020","client":"North Broward Preparatory","name":"KeyScan Database District Wide","po":"P-2874","status":"Project Completed","amount":22636.83,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j021":{"id":"j021","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Video Surveillance System (Digital Watchdog)","po":"P-2524","status":"Project Completed","amount":33475.26,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j022":{"id":"j022","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Access Control System - (PDK)","po":"P-2525","status":"Project Started/ In Progress","amount":34790.25,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j023":{"id":"j023","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Data Drops (Data & Access Point Installation)","po":"P-2526","status":"Project Completed","amount":52553.79,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j024":{"id":"j024","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Network & Data (Fiber)","po":"P-2542","status":"Project Completed","amount":15448.54,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j025":{"id":"j025","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - J Hooks","po":"P-2654","status":"Project Completed","amount":1401.0,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j026":{"id":"j026","client":"JP Wiseman","name":"Moore Haven Elementary School K-5 - Access Control System (Web Relays)","po":"P-2716","status":"Project Completed","amount":6459.49,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j027":{"id":"j027","client":"JP Wiseman","name":"Moore Haven Elementary School K-5 - Access Control System (Web Relay Additions)","po":"P-2742","status":"Project Completed","amount":4785.05,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j028":{"id":"j028","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Data Drops Additions (Data)","po":"P-2735","status":"Project Completed","amount":6078.35,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j029":{"id":"j029","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Access Control System - (PDK Additions)","po":"P-2734","status":"Project Started/ In Progress","amount":19974.18,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j030":{"id":"j030","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Data Drops Additions (Finance Entrance Door)","po":"P-2770","status":"Project Completed","amount":1125.33,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j031":{"id":"j031","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Access Control System Strike Additions - (PDK)","po":"P-2807","status":"Project Completed","amount":1292.88,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j032":{"id":"j032","client":"Glades County Schools","name":"TAP APP Integration to the NCD Lock Down System (District Wide)","po":"P-2775","status":"Quote Sent/ Pending PO","amount":17607.0,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j033":{"id":"j033","client":"Gulliver Schools","name":"Preparatory Campus (Upper Campus) - Semi-Annual Inspection","po":"P-2702","status":"Project Completed","amount":3909.0,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j034":{"id":"j034","client":"Gulliver Schools","name":"Student Union (Lockdown Button Relocation) - Vivian","po":"P-2737","status":"Quote Sent/ Pending PO","amount":1524.12,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j035":{"id":"j035","client":"Gulliver Schools","name":"Preparatory Campus (Upper Campus) - Access Control System (Life + Science Building) - PDK","po":"P-2523","status":"PO Received","amount":62867.23,"coast":"east","startDate":"","note":"Permits needed | Dec 11 notes: Crew Force cablers planned for East Coast work starting 4/1 at Gulliver","archived":false,"created":0},"j036":{"id":"j036","client":"Gulliver Schools","name":"Preparatory Campus (Upper Campus) - Lockdown System (Life + Science Building)","po":"P-2519","status":"PO Received","amount":64069.3,"coast":"east","startDate":"","note":"Permits needed | Dec 11 notes: Crew Force cablers planned for East Coast work starting 4/1 at Gulliver","archived":false,"created":0},"j037":{"id":"j037","client":"City of Coral Springs","name":"City Hall TAP APP Integration to the NCD Lock Down Alert System","po":"P-2264","status":"Quote Sent/ Pending PO","amount":2603.0,"coast":"east","startDate":"","note":"Pending Fiscal Year","archived":false,"created":0},"j038":{"id":"j038","client":"City of Coral Springs","name":"City Hall Quarterly Lockdown Testing","po":"P-2472","status":"Quote Sent/ Pending PO","amount":5160.0,"coast":"east","startDate":"","note":"Pending Fiscal Year","archived":false,"created":0},"j039":{"id":"j039","client":"Babcock Neighborhood Schools","name":"Semi-Annual Lockdown System Inspections 2026","po":"P-2701","status":"Project Completed","amount":7440.0,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j040":{"id":"j040","client":"Babcock Neighborhood Schools","name":"Video Surveillance System Additions Upgrade (Gym Shelter)","po":"P-2783","status":"Quote Sent/ Pending PO","amount":4159.21,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j041":{"id":"j041","client":"Babcock Neighborhood Schools","name":"Vape Sensor Additions Upgrade (Gym/ Shelter)","po":"P-2782","status":"Quote Sent/ Pending PO","amount":6809.0,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j042":{"id":"j042","client":"Osceola School District","name":"LV Security and Video Surveillance Parts (ITB SDOC-26-B-073)","po":"P-2736","status":"Awarded Bid","amount":115421.35,"coast":"central","startDate":"","note":"Board approved. Pending Separate PO's.","archived":false,"created":0},"j043":{"id":"j043","client":"112, Inc.","name":"601 County Road - Data Drops (Video Surveillance & Access Point Installation)","po":"P-2768","status":"Project Completed","amount":43879.92,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j044":{"id":"j044","client":"Charlotte County Schools","name":"Punta Gorda Middle School - Video Surveillance System Additions (Camera Installations)","po":"P-2882/ WO-3625","status":"Project Completed","amount":16712.14,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j045":{"id":"j045","client":"Charlotte County Schools","name":"East Elementary School - Video Surveillance System Additions (Camera Installations)","po":"P-2880","status":"Project Completed","amount":14246.43,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j046":{"id":"j046","client":"Charlotte County Schools","name":"Charlotte High School - Agricultural Center Lockdown System Additions","po":"P-2869","status":"Project Started/ In Progress","amount":14837.17,"coast":"west","startDate":"","note":"Pending Engineering to Test","archived":false,"created":0},"j047":{"id":"j047","client":"Charlotte County Schools","name":"LA Ainger Middle - Video Surveillance System Additions (Camera Installations)","po":"P-2863","status":"Project Completed","amount":3242.16,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j048":{"id":"j048","client":"Charlotte County Schools","name":"Port Charlotte High - Lockdown Strobe Light Additions","po":"P-2616","status":"Quote Sent/ Pending PO","amount":13916.61,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j049":{"id":"j049","client":"Charlotte County Schools","name":"West County Transportation - Video Surveillance Additions (Camera Installation)","po":"P-2899","status":"Coordinating Start Date","amount":16785.92,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j050":{"id":"j050","client":"Charlotte County Schools","name":"Punta Gorda Center - Video Surveillance Additions (Camera Installation)","po":"P-2900","status":"Project Completed","amount":3219.83,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j051":{"id":"j051","client":"City of Lighthouse Point","name":"DeGroff Park - Hard Wired Video Surveillance System","po":"P-2886","status":"PO Received","amount":30568.26,"coast":"east","startDate":"","note":"Pending FPL/ Comcast | Dec 11 notes: hours handled internally by Joey, Mike and Jeff (no subcontractor labor)","archived":false,"created":0},"j052":{"id":"j052","client":"City of Lighthouse Point","name":"Police LPR Poles - Video Surveillance System Additions","po":"P-2468","status":"Quote Sent/ Pending PO","amount":23307.66,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j053":{"id":"j053","client":"Maracore Builders","name":"North Broward Preparatory - KeyScan Door Wiring (Middle School Gym)","po":"P-2928","status":"Quote Sent/ Pending PO","amount":1717.54,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j054":{"id":"j054","client":"Osceola School District","name":"LV Security and Video Surveillance Parts (ITB SDOC-26-B-073) - HID Cards","po":"P-2936","status":"Project Completed","amount":18675.0,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j055":{"id":"j055","client":"Charlotte County Schools","name":"Charlotte High School - Aviation Hangar Video Surveillance Camera Mounts & Accessories","po":"P-2501","status":"Project Completed","amount":461.88,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j056":{"id":"j056","client":"North Broward Preparatory","name":"PDK Access Control Upgrade (Campus Wide)","po":"Separate per Building","status":"Quote Sent/ Pending PO","amount":162191.38,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j057":{"id":"j057","client":"North Broward Preparatory","name":"PDK Access Control Upgrade (Restroom Additions)","po":"Separate per Building","status":"Quote Sent/ Pending PO","amount":108873.67,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j058":{"id":"j058","client":"City of Coral Springs","name":"City of Coral Springs Charter - Lockdown System Upgrade","po":"P-2957","status":"Project Started/ In Progress","amount":3777.26,"coast":"east","startDate":"2026-12-21","note":"Scheduled 12/21/26","archived":false,"created":0},"j059":{"id":"j059","client":"North Broward Preparatory","name":"KeyScan Access Control Upgrade (500 Building Restroom Additions)","po":"P-2963","status":"Quote Sent/ Pending PO","amount":20379.43,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j060":{"id":"j060","client":"North Broward Preparatory","name":"KeyScan Access Control Upgrade (100 & 200 Building Restroom Additions)","po":"P-2960","status":"Quote Sent/ Pending PO","amount":21219.43,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j061":{"id":"j061","client":"Charlotte County Schools","name":"West County Transportation - Video Surveillance System Additions - Maintenance Office (Camera Installations)","po":"P-2969","status":"Project Completed","amount":4718.7,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j062":{"id":"j062","client":"Charlotte County Schools","name":"Charlotte High School - Agricultural Center - Network (Fiber Connection)","po":"P-2905/ WO-3669","status":"Project Completed","amount":3422.43,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j063":{"id":"j063","client":"JP Wiseman","name":"Moore Haven Elementary Remodel - Bus Garage Power Supply - (PDK)","po":"P-2968","status":"Quote Sent/ Pending PO","amount":1032.94,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j064":{"id":"j064","client":"Charlotte County Schools","name":"Port Charlotte High School - Cabling Additions (Exterior)","po":"P-2973","status":"Project Completed","amount":3196.93,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j065":{"id":"j065","client":"Broward County School","name":"Vape Detection Sensors \u2013 Equipment and Services","po":"P-2672","status":"Bid Submitted","amount":1078000.0,"coast":"east","startDate":"","note":"Submitted 11/30/26","archived":false,"created":0},"j066":{"id":"j066","client":"North Broward Preparatory","name":"KeyScan Access Control Upgrade (500 Building Classroom Addition)","po":"P-2984","status":"Quote Sent/ Pending PO","amount":9785.2,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j067":{"id":"j067","client":"Gulliver Schools","name":"Preparatory KeyScan to PDK","po":"Separate per Building","status":"Quote Sent/ Pending PO","amount":130041.02,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j068":{"id":"j068","client":"Gulliver Schools","name":"Academy KeyScan to PDK","po":"Separate per Building","status":"Quote Sent/ Pending PO","amount":120436.91,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j069":{"id":"j069","client":"Charlotte County Schools","name":"West County Transportation - Video Surveillance System Additions - Maintenance Office (Camera Addition Installations)","po":"P-2991","status":"Project Completed","amount":2359.35,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j070":{"id":"j070","client":"Gulliver Schools","name":"Preparatory Campus (Upper Campus) - Access Control System (Arts + Innovation Center Building) - PDK","po":"P-2522","status":"Quote Sent/ Pending PO","amount":97309.15,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j071":{"id":"j071","client":"Gulliver Schools","name":"Preparatory Campus (Upper Campus) - Lockdown System (Arts + Innovation Center Building)","po":"P-2518","status":"Quote Sent/ Pending PO","amount":98149.28,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j072":{"id":"j072","client":"Osceola School District","name":"LV Security and Video Surveillance Parts (ITB SDOC-26-B-073) - DMP Intrusion Parts","po":"P-2995","status":"Pending Parts Delivery","amount":17195.64,"coast":"central","startDate":"","note":"","archived":false,"created":0},"j073":{"id":"j073","client":"Osceola School District","name":"Purchases of Patch Cables (SDC-27-052-B-LK)","po":"P-3054","status":"Bid Submitted","amount":299323.5,"coast":"central","startDate":"","note":"Submitted 12/7/26","archived":false,"created":0},"j074":{"id":"j074","client":"Osceola School District","name":"Network Infrastructure Equipment (SDOC-27-018-B-DM)","po":"P-3057","status":"Bid Submitted","amount":3055770.2,"coast":"central","startDate":"","note":"Submitted 12/8/26","archived":false,"created":0},"j075":{"id":"j075","client":"Charlotte County Schools","name":"Charlotte High School - Agricultural Center - Camera Addition (Trenching)","po":"P-3005","status":"Quote Sent/ Pending PO","amount":14627.41,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j076":{"id":"j076","client":"Bryant Technologies","name":"Sweetbird North - Structured Cabling, Wi-Fi System, MDF & IDF Buildout, Fiber Optic Cabling, & Riserway System","po":"P-2765","status":"Quote Sent/ Pending PO","amount":128773.56,"coast":"central","startDate":"","note":"Spoke with Leon, still in play","archived":false,"created":0},"j077":{"id":"j077","client":"Safeware / Charlotte County","name":"Semi Annual Lockdown Inspection District Wide (December 2026)","po":"P-3044","status":"Quote Sent/ Pending PO","amount":11398.0,"coast":"west","startDate":"2026-12-23","note":"Scheduled 12/23/26-12/30/26","archived":false,"created":0},"j078":{"id":"j078","client":"City of Lighthouse Point","name":"City Wide - Video Surveillance System Replacements","po":"P-3026","status":"Coordinating Start Date","amount":2802.5,"coast":"east","startDate":"","note":"Jeff to schedule/ Pending new PO for Parts","archived":false,"created":0},"j079":{"id":"j079","client":"Gulliver Schools","name":"Academy Campus MCK (Lower Campus) - Semi-Annual Inspection","po":"P-3049","status":"Quote Sent/ Pending PO","amount":3909.0,"coast":"east","startDate":"2027-02-15","note":"Scheduled 2/15/27","archived":false,"created":0},"j080":{"id":"j080","client":"Gulliver Schools","name":"Preparatory Campus (Upper Campus) - Semi-Annual Inspection","po":"P-3048","status":"Quote Sent/ Pending PO","amount":3909.0,"coast":"east","startDate":"2027-02-15","note":"Scheduled 2/15/27","archived":false,"created":0},"j081":{"id":"j081","client":"Babcock Neighborhood Schools","name":"Semi-Annual Lockdown System Inspections (December 2026)","po":"P-3047","status":"Quote Sent/ Pending PO","amount":7440.0,"coast":"west","startDate":"2027-01-25","note":"Scheduled 1/25/27","archived":false,"created":0},"j082":{"id":"j082","client":"City of Lighthouse Point","name":"City Wide - Video Surveillance System Replacements - Mounts and Accessories","po":"P-3067","status":"Quote Sent/ Pending PO","amount":2105.56,"coast":"east","startDate":"","note":"","archived":false,"created":0},"j083":{"id":"j083","client":"Charlotte County Schools","name":"Deep Creek Elementary - Cabling Additions (Exterior)","po":"P-3066","status":"Quote Sent/ Pending PO","amount":15952.64,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j084":{"id":"j084","client":"Charlotte County Schools","name":"Port Charlotte High School - Cabling Additions (Exterior Phase 2)","po":"P-3051","status":"PO Received","amount":3315.64,"coast":"west","startDate":"","note":"","archived":false,"created":0},"j085":{"id":"j085","client":"City of Coral Springs","name":"Charter School Semi-Annual Lockdown Testing","po":"P-2491","status":"Project Started/ In Progress","amount":2064.0,"coast":"east","startDate":"2026-12-22","note":"Scheduled 12/22/26","archived":false,"created":0},"j086":{"id":"j086","client":"Charlotte County Schools","name":"Security System Parts (ITB 2627-656JW)","po":"P-3070","status":"Proposal Stage","amount":"","coast":"west","startDate":"","note":"","archived":false,"created":0}}};
+const API = '/api/flsched';
+
+// ================= helpers =================
+const $ = (s, r)=> (r||document).querySelector(s);
+function el(tag, attrs){
+  const e = document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v = attrs[k]; if(v == null || v === false) continue;
+    if(k === 'class') e.className = v; else if(k === 'text') e.textContent = v;
+    else if(k.slice(0,2) === 'on') e.addEventListener(k.slice(2), v);
+    else if(k === 'value') e.value = v; else if(k === 'checked') e.checked = !!v; else if(k === 'disabled') e.disabled = !!v; else if(k === 'selected') e.selected = !!v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for(let i=2;i<arguments.length;i++) [].concat(arguments[i]).forEach(c=>{ if(c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+const pad = n=>String(n).padStart(2,'0');
+const dstr = d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate = s=>{ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n)=>{ const d = pdate(s); d.setDate(d.getDate()+n); return dstr(d); };
+const mondayOf = s=>{ const d = pdate(s); return addDays(s, -((d.getDay()+6)%7)); };
+const todayStr = ()=>dstr(new Date());
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'], DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const fmtShort = s=>{ const d = pdate(s); return MON[d.getMonth()]+' '+d.getDate(); };
+const fmtLong = s=>{ const d = pdate(s); return MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear(); };
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.style.display = 'none'; }, 2800); }
+function myName(){ try{ return localStorage.getItem('flsched-name') || localStorage.getItem('camlog-name') || ''; }catch(e){ return ''; } }
+const stamp = ()=>new Date().toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+
+// ================= shared store (field-level patches) =================
+let doc = {}, rev = -1, queue = [], inflight = false, needPull = false, deferred = false, online = true, flushTimer = null, lastActivity = 0;
+function localSet(path, val){ let o = doc; for(let i=0;i<path.length-1;i++){ const k = path[i]; if(!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; } o[path[path.length-1]] = val; }
+function localDel(path){ let o = doc; for(let i=0;i<path.length-1;i++){ o = o && o[path[i]]; if(!o || typeof o !== 'object') return; } delete o[path[path.length-1]]; }
+function setP(path, val){ localSet(path, val); queue.push({ op:'set', path, value: val }); schedule(); }
+function delP(path){ localDel(path); queue.push({ op:'del', path }); schedule(); }
+function schedule(ms){ clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms == null ? 300 : ms); setSync(); }
+function setSync(){ const s = $('#syncState'); if(!s) return; s.className = !online ? 'off' : ''; $('#syncText').textContent = !online ? 'Offline — will keep trying' : (queue.length || inflight) ? 'Saving…' : 'All changes saved'; }
+async function api(ops){ return fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ops }), keepalive: ops.length < 40 }); }
+async function flush(){
+  if(inflight || !queue.length) return;
+  inflight = true; const batch = queue.splice(0, queue.length);
+  try{
+    const r = await api(batch);
+    if(r.status >= 400 && r.status < 500){ toast('Something could not be saved (rejected by the server).'); }
+    else if(!r.ok) throw new Error('http '+r.status);
+    else { const j = await r.json(); if(rev >= 0 && j.rev !== rev + 1) needPull = true; rev = j.rev; online = true; }
+  }catch(e){ queue = batch.concat(queue); online = false; inflight = false; setSync(); schedule(3000); return; }
+  inflight = false; online = true; setSync();
+  if(queue.length) schedule(50); else if(needPull){ needPull = false; pull(true); }
+}
+['input','keydown','focusin','change'].forEach(ev=>document.addEventListener(ev, ()=>{ lastActivity = Date.now(); }, true));
+function isTyping(){ const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'whoName' && Date.now() - lastActivity < 5000); }
+async function pull(force){
+  if(inflight || queue.length) return;
+  try{
+    const r = await fetch(API + (force || rev < 0 ? '' : '?since='+rev), { cache:'no-store' });
+    const j = await r.json(); online = true;
+    if(!j.changed && !force && rev >= 0){ setSync(); return; }
+    if(inflight || queue.length) return;
+    if(isTyping() && rev >= 0){ deferred = true; return; }
+    const first = rev < 0;
+    doc = j.doc || {}; rev = j.rev; deferred = false;
+    if(first && j.rev === 0 && !Object.keys(doc).length && SEED){ await api([{ op:'init', value: SEED }]); return pull(true); }
+    setSync(); renderAll();
+  }catch(e){ online = false; setSync(); }
+}
+document.addEventListener('focusout', ()=>{ if(deferred) setTimeout(()=>{ if(!isTyping()) pull(true); }, 250); });
+setInterval(()=>{ if(deferred && !isTyping()) pull(true); }, 1500);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden'){ if(queue.length){ const b = queue.splice(0); try{ api(b); }catch(e){} } } else pull(); });
+window.addEventListener('pagehide', ()=>{ if(queue.length){ const b = queue.splice(0); try{ api(b); }catch(e){} } });
+setInterval(()=>pull(), 4000);
+
+// ================= model =================
+const S = { tab:'schedule', view:'week', week: mondayOf(todayStr()), month: todayStr().slice(0,7) };
+try{ const v = localStorage.getItem('flsched-view'); if(v === 'month') S.view = 'month'; }catch(e){}
+const COAST = { east:'East Coast', west:'West Coast', central:'Central / Other', local:'Local / any' };
+const COASTS = ['east','west','central'];
+const ST_ACTIVE = ['Awarded Bid','PO Received','Coordinating Start Date','Pending Parts Delivery','Project Started/ In Progress'];
+const ST_PIPE = ['Proposal Stage','Bid Submitted','Quote Sent/ Pending PO'];
+const ST_DONE = 'Project Completed';
+const ST_ALL = ST_ACTIVE.concat(ST_PIPE, [ST_DONE]);
+const stClass = s=>ST_DONE === s ? 'done' : ST_ACTIVE.includes(s) ? 'act' : ST_PIPE.includes(s) ? 'pipe' : '';
+function jobLabel(j){ return (j.client ? j.client+' — ' : '')+j.name+(j.po ? ' ('+j.po+')' : ''); }
+const money = n=>(n || n === 0) && !isNaN(n) ? '$'+Number(n).toLocaleString('en-US', { maximumFractionDigits:0 }) : '';
+function pickable(j, incl, keepId){
+  if(j.id === keepId) return true; if(j.archived) return false;
+  if(!j.status) return true; if(j.status === ST_DONE) return false;
+  if(ST_ACTIVE.includes(j.status)) return true; if(j.startDate) return true;
+  return !!incl && ST_PIPE.includes(j.status);
+}
+const settings = ()=>Object.assign({ days:5 }, doc.settings || {});
+const nDays = ()=>Math.max(4, Math.min(7, Number(settings().days) || 5));
+function peopleList(){ return Object.values(doc.people || {}).sort((a,b)=>(a.order||0)-(b.order||0)); }
+function jobsList(includeArchived){ return Object.values(doc.jobs || {}).filter(j=>includeArchived || !j.archived).sort((a,b)=>a.name.localeCompare(b.name)); }
+const jobById = id=>(doc.jobs && doc.jobs[id]) || null;
+const personById = id=>(doc.people && doc.people[id]) || null;
+function weekDoc(wk){ return (doc.weeks && doc.weeks[wk]) || {}; }
+const entriesOf = wk=>Object.values(weekDoc(wk).entries || {});
+const needsOf = wk=>Object.values(weekDoc(wk).needs || {});
+const isLocked = wk=>!!weekDoc(wk).locked;
+function hotelFlag(entry){ const p = personById(entry.personId), j = jobById(entry.jobId); return !!(p && j && p.home && p.home !== 'local' && (j.coast === 'east' || j.coast === 'west') && p.home !== j.coast); }
+function guardLocked(wk){ if(isLocked(wk)){ toast('This week is finalized — unlock it (with a reason) to make changes.'); return true; } return false; }
+function logChange(wk, text){
+  const w = weekDoc(wk); if(!w.finalized) return;      // only weeks that have been finalized keep a change record
+  setP(['weeks', wk, 'log', 'l'+uid()], { ts: Date.now(), by: myName(), text });
+}
+function dayLabel(wk, i){ const d = addDays(wk, i); return DOW[i]+' '+fmtShort(d); }
+
+// ================= modal =================
+function openModal(node){ const m = $('#modal'); m.innerHTML = ''; m.append(node); $('#ovl').classList.add('open'); }
+function closeModal(){ $('#ovl').classList.remove('open'); $('#modal').innerHTML = ''; renderAll(); }
+const fld = (label, input)=>el('div', { class:'fld' }, el('label', { class:'l', text:label }), input);
+
+// ================= tabs / render =================
+function showTab(t){ S.tab = t; document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.tab === t)); renderAll(); }
+function renderAll(){
+  if(rev < 0) return;
+  const v = $('#view'); const sc = window.scrollY; v.innerHTML = '';
+  ({ schedule: renderSchedule, jobs: renderJobs, people: renderPeople }[S.tab] || renderSchedule)(v);
+  window.scrollTo(0, sc);
+}
+function coastTag(c){ return el('span', { class:'coast '+(c || 'local'), text: c === 'east' ? 'East' : c === 'west' ? 'West' : c === 'central' ? 'Central' : 'Any' }); }
+
+// ================= SCHEDULE: toolbar =================
+function renderSchedule(v){
+  const seg = el('div', { class:'seg' },
+    el('button', { class: S.view === 'week' ? 'active' : '', text:'Week', onclick:()=>{ S.view = 'week'; try{ localStorage.setItem('flsched-view','week'); }catch(e){} renderAll(); } }),
+    el('button', { class: S.view === 'month' ? 'active' : '', text:'Month', onclick:()=>{ S.view = 'month'; S.month = S.week.slice(0,7); try{ localStorage.setItem('flsched-view','month'); }catch(e){} renderAll(); } }));
+  const bar = el('div', { class:'bar' }, seg);
+  if(S.view === 'week'){
+    const di = el('input', { type:'date', value:S.week, 'aria-label':'Week of' });
+    di.addEventListener('change', ()=>{ if(di.value){ S.week = mondayOf(di.value); renderAll(); } });
+    bar.append(el('button', { class:'btn', text:'◀', onclick:()=>{ S.week = addDays(S.week,-7); renderAll(); } }), di,
+      el('button', { class:'btn', text:'▶', onclick:()=>{ S.week = addDays(S.week,7); renderAll(); } }),
+      el('button', { class:'btn', text:'This week', onclick:()=>{ S.week = mondayOf(todayStr()); renderAll(); } }),
+      el('strong', { text:'Week of '+fmtLong(S.week) }));
+  } else {
+    const [y,m] = S.month.split('-').map(Number);
+    const shift = n=>{ const d = new Date(y, m-1+n, 1); S.month = d.getFullYear()+'-'+pad(d.getMonth()+1); renderAll(); };
+    bar.append(el('button', { class:'btn', text:'◀', onclick:()=>shift(-1) }), el('strong', { text:MONL[m-1]+' '+y, style:'min-width:130px;text-align:center' }),
+      el('button', { class:'btn', text:'▶', onclick:()=>shift(1) }), el('button', { class:'btn', text:'This month', onclick:()=>{ S.month = todayStr().slice(0,7); renderAll(); } }));
+  }
+  bar.append(el('span', { style:'flex:1' }), el('div', { class:'legend' }, el('span', {}, el('i', { class:'dot east' }), 'East Coast'), el('span', {}, el('i', { class:'dot west' }), 'West Coast'), el('span', {}, '🏨 hotel (working the other coast)')));
+  v.append(bar);
+  if(S.view === 'week') renderWeek(v); else renderMonth(v);
+}
+
+// ================= SCHEDULE: week =================
+function renderWeek(v){
+  const wk = S.week, locked = isLocked(wk), n = nDays();
+  const ents = entriesOf(wk).filter(e=>e.day < n), needs = needsOf(wk).filter(x=>x.day < n);
+  const east = ents.filter(e=>(jobById(e.jobId)||{}).coast === 'east').length, west = ents.filter(e=>(jobById(e.jobId)||{}).coast === 'west').length;
+  const hotel = ents.filter(hotelFlag).length, openNeed = needs.filter(x=>x.status !== 'covered').reduce((a,x)=>a+(Number(x.count)||0),0);
+  v.append(el('div', { class:'chips' },
+    el('span', { class:'chip-s east', text:'East Coast: '+east+' person-day'+(east === 1 ? '' : 's') }), el('span', { class:'chip-s west', text:'West Coast: '+west+' person-day'+(west === 1 ? '' : 's') }),
+    el('span', { class:'chip-s'+(hotel ? ' bad' : ''), text:'🏨 Hotel days: '+hotel }), el('span', { class:'chip-s'+(openNeed ? ' bad' : ' ok'), text: openNeed ? 'Extra manpower still needed: '+openNeed : 'No open manpower needs' })));
+  const w = weekDoc(wk);
+  const actions = el('div', { style:'display:flex;gap:8px;margin-left:auto;flex-wrap:wrap' });
+  actions.append(el('button', { class:'btn', text:'Print / PDF', onclick:()=>printWeek(wk) }));
+  if(locked){
+    v.append(el('div', { class:'banner locked' }, el('b', { text:'🔒 Finalized' }), el('span', { text:(w.locked.by ? 'by '+w.locked.by+' · ' : '')+new Date(w.locked.ts).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })+' — follow this schedule as written. Changes need an unlock with a reason.' }),
+      el('button', { class:'btn small', text:'Unlock to change…', onclick:()=>{
+        const why = prompt('Why does this finalized schedule need to change? (This is recorded in the change log.)', ''); if(!why || !why.trim()) return;
+        setP(['weeks', wk, 'log', 'l'+uid()], { ts: Date.now(), by: myName(), text:'Unlocked — '+why.trim() }); delP(['weeks', wk, 'locked']); renderAll();
+      } })));
+  } else {
+    actions.append(el('button', { class:'btn accent', text:'Finalize week', title:'Lock the week so it is followed as written. Any later change needs an unlock and is logged.', onclick:()=>{
+      if(!confirm('Finalize the week of '+fmtLong(wk)+'? It will be locked so it is followed as written. Changes after this need an unlock with a reason.')) return;
+      setP(['weeks', wk, 'locked'], { by: myName(), ts: Date.now() }); setP(['weeks', wk, 'finalized'], true);
+      setP(['weeks', wk, 'log', 'l'+uid()], { ts: Date.now(), by: myName(), text: w.finalized ? 'Re-finalized' : 'Finalized' }); renderAll();
+    } }));
+    if(w.finalized) v.append(el('div', { class:'banner' }, el('b', { text:'Unlocked for changes.' }), el('span', { text:'This week was finalized earlier, so every change you make is recorded in the change log below. Finalize again when you are done.' })));
+  }
+  v.lastChild && v.querySelector('.bar') && v.querySelector('.bar').append(actions);
+
+  const people = peopleList().filter(p=>p.active !== false);
+  const head = el('tr', {}, el('th', { class:'who-h', text:'Team' }));
+  for(let i=0;i<n;i++){
+    const d = addDays(wk, i);
+    const th = el('th', {}, DOW[i], el('span', { class:'dd', text:fmtShort(d) }));
+    jobsList().filter(j=>j.startDate === d).forEach(j=>th.append(el('span', { class:'mark '+j.coast, text:'▶ '+j.name+' starts' })));
+    head.append(th);
+  }
+  const tbody = el('tbody');
+  const group = (label, list)=>{
+    if(!list.length) return;
+    tbody.append(el('tr', { class:'grp' }, el('td', { colspan:String(n+1), text:label })));
+    list.forEach(p=>{
+      const tr = el('tr', {}, el('td', { class:'pname '+(p.home || 'local') }, el('b', { text:p.name }), p.role ? el('span', { class:'role', text:p.role }) : null,
+        el('span', { class:'home '+(p.home || 'local'), text: p.home === 'east' ? 'Based East' : p.home === 'west' ? 'Based West' : 'Local / any' })));
+      for(let i=0;i<n;i++) tr.append(buildCell(wk, p, i, locked));
+      tbody.append(tr);
+    });
+  };
+  group('Employees', people.filter(p=>p.kind !== 'sub')); group('Subcontractors', people.filter(p=>p.kind === 'sub'));
+  const nrow = el('tr', { class:'needrow' }, el('td', { class:'pname' }, el('b', { text:'Extra manpower needed' }), el('span', { class:'role', text:'Where and when more people are required' })));
+  for(let i=0;i<n;i++) nrow.append(buildNeedCell(wk, i, locked));
+  tbody.append(el('tr', { class:'grp' }, el('td', { colspan:String(n+1), text:'Resource gaps' })), nrow);
+  v.append(el('div', { class:'wrap'+(locked ? ' locked' : '') }, el('table', { class:'fgrid' }, el('thead', {}, head), tbody)));
+  if(!people.length) v.append(el('div', { class:'empty', style:'margin-top:12px', text:'No people yet. Add your team on the People tab.' }));
+  const logs = Object.values(w.log || {}).sort((a,b)=>b.ts-a.ts);
+  if(logs.length) v.append(el('details', { class:'log' }, el('summary', { text:'Change log for this week ('+logs.length+')' }), logs.map(l=>el('div', { text:new Date(l.ts).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })+' — '+l.text+(l.by ? ' ('+l.by+')' : '') }))));
+}
+
+function buildCell(wk, person, day, locked){
+  const td = el('td', { class:'cell' });
+  const mine = entriesOf(wk).filter(e=>e.personId === person.id && e.day === day);
+  if(mine.length > 1){ td.classList.add('multi'); td.title = 'More than one job on the same day'; }
+  mine.forEach(e=>{
+    const j = jobById(e.jobId) || { name:'(removed job)', coast:'local' };
+    const ch = el('div', { class:'ech '+(j.coast || ''), title: jobLabel(j), draggable: locked ? null : 'true' },
+      hotelFlag(e) ? el('span', { class:'hotel', title:'Works the opposite coast from home base — hotel likely', text:'🏨' }) : null,
+      el('span', { class:'j' }, el('span', { class:'tag', text: j.coast === 'west' ? 'W' : j.coast === 'east' ? 'E' : '•' }), j.name), j.client ? el('div', { class:'cl', text:j.client }) : null, e.note ? el('div', { class:'n', text:e.note }) : null);
+    ch.addEventListener('click', ev=>{ ev.stopPropagation(); if(!guardLocked(wk)) openEntryModal({ wk, entryId:e.id }); });
+    ch.addEventListener('dragstart', ev=>{ ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'move'; });
+    td.append(ch);
+  });
+  if(!locked) td.append(el('div', { class:'addhint', text: mine.length ? '+ add' : '+' }));
+  td.addEventListener('click', ()=>{ if(!guardLocked(wk)) openEntryModal({ wk, personId:person.id, day }); });
+  td.addEventListener('dragover', ev=>{ if(locked) return; ev.preventDefault(); td.classList.add('over'); });
+  td.addEventListener('dragleave', ()=>td.classList.remove('over'));
+  td.addEventListener('drop', ev=>{
+    ev.preventDefault(); td.classList.remove('over'); if(locked) return;
+    const id = ev.dataTransfer.getData('text/plain'); const e = (weekDoc(wk).entries || {})[id]; if(!e) return;
+    if(e.personId === person.id && e.day === day) return;
+    const oldP = personById(e.personId); setP(['weeks', wk, 'entries', id, 'personId'], person.id); setP(['weeks', wk, 'entries', id, 'day'], day);
+    logChange(wk, 'Moved '+((jobById(e.jobId)||{}).name || 'job')+' from '+(oldP ? oldP.name : '?')+' '+DOW[e.day]+' to '+person.name+' '+DOW[day]);
+    renderAll();
+  });
+  return td;
+}
+function buildNeedCell(wk, day, locked){
+  const td = el('td', { class:'cell' });
+  needsOf(wk).filter(x=>x.day === day).forEach(x=>{
+    const j = jobById(x.jobId) || { name:'(removed job)', coast:'local' };
+    const covered = x.status === 'covered';
+    const ch = el('div', { class:'nch '+(j.coast || '')+(covered ? ' covered' : '') },
+      el('span', { class:'cnt', text:(covered ? '✓ ' : '+')+x.count }), ' '+(x.kind || 'Any')+' · '+j.name, x.note ? el('div', { class:'n muted', style:'font-size:11px', text:x.note }) : null,
+      covered && x.coveredBy ? el('div', { style:'font-size:11px', text:'Covered by '+x.coveredBy }) : null);
+    ch.addEventListener('click', ev=>{ ev.stopPropagation(); if(!guardLocked(wk)) openNeedModal({ wk, needId:x.id }); });
+    td.append(ch);
+  });
+  if(!locked) td.append(el('div', { class:'addhint', text:'+ need' }));
+  td.addEventListener('click', ()=>{ if(!guardLocked(wk)) openNeedModal({ wk, day }); });
+  return td;
+}
+
+// ================= SCHEDULE: modals =================
+function jobSelect(current, withNew, incl){
+  const sel = el('select', {});
+  sel.rebuild = (inc)=>{
+    const keep = sel.value || current; sel.innerHTML = '';
+    COASTS.forEach(c=>{ const js = jobsList().filter(j=>j.coast === c && pickable(j, inc, current)); if(!js.length) return; const g = el('optgroup', { label: COAST[c] }); js.forEach(j=>g.append(el('option', { value:j.id, text:jobLabel(j) }))); sel.append(g); });
+    if(current && !jobById(current)) sel.prepend(el('option', { value:current, text:'(removed job)' }));
+    if(withNew) sel.append(el('option', { value:'__new__', text:'＋ New job…' }));
+    const ok = Array.from(sel.options).some(o=>o.value === keep); if(ok) sel.value = keep; else if(sel.options.length) sel.selectedIndex = 0;
+  };
+  sel.rebuild(!!incl); if(current) sel.value = current;
+  return sel;
+}
+function pipeToggle(sel){
+  const cb = el('input', { type:'checkbox' }); cb.addEventListener('change', ()=>{ sel.rebuild(cb.checked); sel.dispatchEvent(new Event('change')); });
+  return el('label', { class:'muted', style:'display:block;margin:-4px 0 10px' }, cb, ' Include pending quotes & bids');
+}
+function newJobBox(sel){
+  const nm = el('input', { type:'text', placeholder:'Job / site name' }), co = el('select', {}, COASTS.map(c=>el('option', { value:c, text:COAST[c] })));
+  const box = el('div', { class:'fld', style:'display:none;border-left:3px solid var(--accent);padding-left:10px' }, el('label', { class:'l', text:'New job' }), nm, el('div', { style:'height:6px' }), co);
+  const toggle = ()=>{ box.style.display = sel.value === '__new__' ? '' : 'none'; };
+  sel.addEventListener('change', toggle); toggle();
+  return { box, nm, co };
+}
+function resolveJobId(sel, nb, err){
+  if(sel.value !== '__new__') return sel.value;
+  const name = nb.nm.value.trim(); if(!name){ err.textContent = 'Name the new job.'; return null; }
+  const dup = jobsList(true).find(j=>j.name.toLowerCase() === name.toLowerCase());
+  if(dup){ if(dup.archived) setP(['jobs', dup.id, 'archived'], false); return dup.id; }
+  const id = 'j'+uid(); setP(['jobs', id], { id, name, client:'', po:'', status:'', amount:'', coast: nb.co.value, created: Date.now() }); return id;
+}
+function dayChecks(selectedDay){
+  const boxes = [];
+  const wrap = el('div', { class:'days' });
+  for(let i=0;i<nDays();i++){ const cb = el('input', { type:'checkbox', checked: i === selectedDay }); cb.dataset.day = i; boxes.push(cb); wrap.append(el('label', {}, cb, DOW[i])); }
+  return { wrap, days:()=>boxes.filter(b=>b.checked).map(b=>+b.dataset.day) };
+}
+function openEntryModal(o){
+  const wk = o.wk, edit = o.entryId ? (weekDoc(wk).entries || {})[o.entryId] : null;
+  if(o.entryId && !edit) return;
+  const err = el('div', { class:'err' });
+  const people = peopleList().filter(p=>p.active !== false || (edit && p.id === edit.personId));
+  const pSel = el('select', {}, people.map(p=>el('option', { value:p.id, text:p.name+(p.kind === 'sub' ? ' (sub)' : ''), selected: p.id === (edit ? edit.personId : o.personId) })));
+  const jSel = jobSelect(edit ? edit.jobId : null, true), nb = newJobBox(jSel);
+  const note = el('input', { type:'text', placeholder:'Optional — e.g. install racks, site walk', value: edit ? (edit.note || '') : '' });
+  const dc = edit ? null : dayChecks(o.day);
+  const dSel = edit ? el('select', {}, Array.from({ length:nDays() }, (_,i)=>el('option', { value:String(i), text:dayLabel(wk,i), selected: i === edit.day }))) : null;
+  const box = el('div', {}, el('h2', { text: edit ? 'Edit assignment' : 'Assign to a job' }), fld('Person', pSel), fld('Job', jSel), pipeToggle(jSel), nb.box);
+  if(!jobsList().length) jSel.value = '__new__', jSel.dispatchEvent(new Event('change'));
+  box.append(edit ? fld('Day', dSel) : fld('Days (tick every day this applies to)', dc.wrap), fld('Note', note), err);
+  const acts = el('div', { class:'actions' });
+  if(edit) acts.append(el('button', { class:'btn small danger', text:'Remove', onclick:()=>{
+    delP(['weeks', wk, 'entries', edit.id]); logChange(wk, 'Removed '+((personById(edit.personId)||{}).name || '?')+' from '+((jobById(edit.jobId)||{}).name || 'job')+' '+DOW[edit.day]); closeModal();
+  } }));
+  acts.append(el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+    if(!pSel.value){ err.textContent = 'Pick a person.'; return; }
+    if(!jSel.value){ err.textContent = 'Pick a job.'; return; }
+    const jobId = resolveJobId(jSel, nb, err); if(!jobId) return;
+    const pName = (personById(pSel.value)||{}).name || '?', jName = (jobById(jobId)||{}).name || 'job';
+    if(edit){
+      const day = Number(dSel.value);
+      setP(['weeks', wk, 'entries', edit.id], { id: edit.id, personId: pSel.value, day, jobId, note: note.value.trim() });
+      logChange(wk, 'Changed '+pName+' '+DOW[day]+' to '+jName);
+    } else {
+      const days = dc.days(); if(!days.length){ err.textContent = 'Tick at least one day.'; return; }
+      let added = 0;
+      days.forEach(d=>{
+        if(entriesOf(wk).some(e=>e.personId === pSel.value && e.day === d && e.jobId === jobId)) return;
+        const id = 'e'+uid()+d; setP(['weeks', wk, 'entries', id], { id, personId: pSel.value, day:d, jobId, note: note.value.trim() }); added++;
+      });
+      if(added) logChange(wk, 'Assigned '+pName+' to '+jName+' ('+days.map(d=>DOW[d]).join(', ')+')');
+    }
+    closeModal();
+  } }));
+  box.append(acts); openModal(box);
+}
+function openNeedModal(o){
+  const wk = o.wk, edit = o.needId ? (weekDoc(wk).needs || {})[o.needId] : null;
+  if(o.needId && !edit) return;
+  const err = el('div', { class:'err' });
+  const jSel = jobSelect(edit ? edit.jobId : null, true), nb = newJobBox(jSel);
+  if(!jobsList().length){ jSel.value = '__new__'; jSel.dispatchEvent(new Event('change')); }
+  const count = el('input', { type:'number', min:'1', max:'20', value: edit ? edit.count : 1 });
+  const kind = el('select', {}, ['Cabler','Technician','Any'].map(k=>el('option', { value:k, text:k, selected: (edit ? edit.kind : 'Cabler') === k })));
+  const note = el('input', { type:'text', placeholder:'Optional — skill needed, hours, etc.', value: edit ? (edit.note || '') : '' });
+  const status = el('select', {}, el('option', { value:'open', text:'Still needed', selected: !edit || edit.status !== 'covered' }), el('option', { value:'covered', text:'Covered', selected: !!(edit && edit.status === 'covered') }));
+  const by = el('input', { type:'text', placeholder:'e.g. Crew Force', value: edit ? (edit.coveredBy || '') : '' });
+  const dc = edit ? null : dayChecks(o.day);
+  const dSel = edit ? el('select', {}, Array.from({ length:nDays() }, (_,i)=>el('option', { value:String(i), text:dayLabel(wk,i), selected: i === edit.day }))) : null;
+  const box = el('div', {}, el('h2', { text: edit ? 'Edit manpower need' : 'Extra manpower needed' }), fld('Job', jSel), pipeToggle(jSel), nb.box,
+    el('div', { style:'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, fld('How many more people', count), fld('Type of help', kind)),
+    edit ? fld('Day', dSel) : fld('Days', dc.wrap), fld('Note', note),
+    el('div', { style:'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, fld('Status', status), fld('Covered by', by)), err);
+  const acts = el('div', { class:'actions' });
+  if(edit) acts.append(el('button', { class:'btn small danger', text:'Remove', onclick:()=>{ delP(['weeks', wk, 'needs', edit.id]); logChange(wk, 'Removed a manpower need ('+((jobById(edit.jobId)||{}).name || 'job')+' '+DOW[edit.day]+')'); closeModal(); } }));
+  acts.append(el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+    const c = Math.max(1, Math.min(20, Math.floor(Number(count.value)) || 0)); if(!(Number(count.value) >= 1)){ err.textContent = 'Enter how many people are needed.'; return; }
+    if(!jSel.value){ err.textContent = 'Pick a job.'; return; }
+    const jobId = resolveJobId(jSel, nb, err); if(!jobId) return;
+    const base = { jobId, count:c, kind:kind.value, note:note.value.trim(), status:status.value, coveredBy: status.value === 'covered' ? by.value.trim() : '' };
+    const jName = (jobById(jobId)||{}).name || 'job';
+    if(edit){ const day = Number(dSel.value); setP(['weeks', wk, 'needs', edit.id], Object.assign({ id: edit.id, day }, base)); logChange(wk, 'Updated manpower need: '+c+' '+kind.value+' for '+jName+' '+DOW[day]+(base.status === 'covered' ? ' (covered)' : '')); }
+    else {
+      const days = dc.days(); if(!days.length){ err.textContent = 'Tick at least one day.'; return; }
+      days.forEach(d=>{ const id = 'n'+uid()+d; setP(['weeks', wk, 'needs', id], Object.assign({ id, day:d }, base)); });
+      logChange(wk, 'Added manpower need: '+c+' '+kind.value+' for '+jName+' ('+days.map(d=>DOW[d]).join(', ')+')');
+    }
+    closeModal();
+  } }));
+  box.append(acts); openModal(box);
+}
+
+// ================= print =================
+function printWeek(wk){
+  const n = nDays(), esc = s=>String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const w = weekDoc(wk), people = peopleList().filter(p=>p.active !== false);
+  let h = '<div class="pr"><h1>Florida Schedule Board — Week of '+esc(fmtLong(wk))+'</h1><div class="sub">'+(w.locked ? 'FINALIZED'+(w.locked.by ? ' by '+esc(w.locked.by) : '')+' — follow as written. ' : 'Draft. ')+'<b style="color:#2F6DB5">■</b> East Coast &nbsp; <b style="color:#D9822B">■</b> West Coast &nbsp; 🏨 = hotel (other coast)</div><table><thead><tr><th>Team</th>';
+  for(let i=0;i<n;i++) h += '<th>'+esc(DOW[i]+' '+fmtShort(addDays(wk,i)))+'</th>';
+  h += '</tr></thead><tbody>';
+  people.forEach(p=>{
+    h += '<tr><td class="pn">'+esc(p.name)+'<div style="font-weight:400">'+esc(p.role || '')+'</div></td>';
+    for(let i=0;i<n;i++){
+      h += '<td>'+entriesOf(wk).filter(e=>e.personId === p.id && e.day === i).map(e=>{ const j = jobById(e.jobId) || { name:'?', coast:'' }; return '<div class="'+(j.coast === 'west' ? 'w' : 'e')+'"><b>'+esc(j.name)+'</b>'+(hotelFlag(e) ? ' 🏨' : '')+(e.note ? '<br>'+esc(e.note) : '')+'</div>'; }).join('')+'</td>';
+    }
+    h += '</tr>';
+  });
+  h += '<tr><td class="pn" style="color:#B3261E">Extra manpower needed</td>';
+  for(let i=0;i<n;i++) h += '<td>'+needsOf(wk).filter(x=>x.day === i).map(x=>{ const j = jobById(x.jobId) || { name:'?' }; return '<div class="nd"><b>'+(x.status === 'covered' ? '✓ ' : '+')+esc(x.count)+' '+esc(x.kind)+'</b> · '+esc(j.name)+(x.status === 'covered' && x.coveredBy ? ' (covered: '+esc(x.coveredBy)+')' : '')+(x.note ? '<br>'+esc(x.note) : '')+'</div>'; }).join('')+'</td>';
+  h += '</tr></tbody></table><div class="foot">Printed '+esc(new Date().toLocaleString())+'</div></div>';
+  $('#printRoot').innerHTML = h; document.body.classList.add('printing');
+  const done = ()=>{ document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); setTimeout(()=>window.print(), 80);
+}
+
+// ================= SCHEDULE: month =================
+function weeksOfMonth(ym){
+  const [y,m] = ym.split('-').map(Number); const first = ym+'-01', last = dstr(new Date(y, m, 0));
+  const out = []; let wk = mondayOf(first); while(wk <= last){ out.push(wk); wk = addDays(wk, 7); } return out;
+}
+function renderMonth(v){
+  const weeks = weeksOfMonth(S.month), n = nDays(), people = peopleList().filter(p=>p.active !== false);
+  let east = 0, west = 0, hotel = 0, need = 0;
+  weeks.forEach(wk=>{ entriesOf(wk).filter(e=>e.day < n).forEach(e=>{ const j = jobById(e.jobId); if(j && j.coast === 'east') east++; if(j && j.coast === 'west') west++; if(hotelFlag(e)) hotel++; }); needsOf(wk).filter(x=>x.day < n && x.status !== 'covered').forEach(x=>{ need += Number(x.count) || 0; }); });
+  v.append(el('div', { class:'chips' }, el('span', { class:'chip-s east', text:'East Coast: '+east+' person-days' }), el('span', { class:'chip-s west', text:'West Coast: '+west+' person-days' }),
+    el('span', { class:'chip-s'+(hotel ? ' bad' : ''), text:'🏨 Hotel days: '+hotel }), el('span', { class:'chip-s'+(need ? ' bad' : ' ok'), text: need ? 'Extra manpower still needed: '+need : 'No open manpower needs' })));
+  const open = wk=>{ S.week = wk; S.view = 'week'; try{ localStorage.setItem('flsched-view','week'); }catch(e){} renderAll(); };
+  const head = el('tr', {}, el('th', { class:'who-h', text:'Team' }));
+  weeks.forEach(wk=>{
+    const th = el('th', { style:'cursor:pointer', title:'Open this week', onclick:()=>open(wk) }, 'Week of '+fmtShort(wk)+(isLocked(wk) ? ' 🔒' : ''));
+    jobsList().filter(j=>j.startDate && j.startDate >= wk && j.startDate <= addDays(wk,6)).forEach(j=>th.append(el('span', { class:'mark '+j.coast, text:'▶ '+j.name+' starts '+fmtShort(j.startDate) })));
+    head.append(th);
+  });
+  const tbody = el('tbody');
+  const group = (label, list)=>{
+    if(!list.length) return;
+    tbody.append(el('tr', { class:'grp' }, el('td', { colspan:String(weeks.length+1), text:label })));
+    list.forEach(p=>{
+      const tr = el('tr', {}, el('td', { class:'pname '+(p.home || 'local') }, el('b', { text:p.name }), p.role ? el('span', { class:'role', text:p.role }) : null));
+      weeks.forEach(wk=>{
+        const td = el('td', { class:'cell mcell', onclick:()=>open(wk) });
+        const byJob = {}; entriesOf(wk).filter(e=>e.personId === p.id && e.day < n).forEach(e=>{ byJob[e.jobId] = (byJob[e.jobId] || 0) + 1; });
+        Object.keys(byJob).forEach(jid=>{ const j = jobById(jid) || { name:'?', coast:'' }; td.append(el('span', { class:'mchip '+(j.coast || ''), text:j.name+' ×'+byJob[jid] })); });
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+  };
+  group('Employees', people.filter(p=>p.kind !== 'sub')); group('Subcontractors', people.filter(p=>p.kind === 'sub'));
+  tbody.append(el('tr', { class:'grp' }, el('td', { colspan:String(weeks.length+1), text:'Resource gaps' })));
+  const nr = el('tr', { class:'needrow' }, el('td', { class:'pname' }, el('b', { text:'Extra manpower needed' })));
+  weeks.forEach(wk=>{
+    const td = el('td', { class:'cell mcell', onclick:()=>open(wk) }); const byJob = {};
+    needsOf(wk).filter(x=>x.day < n && x.status !== 'covered').forEach(x=>{ byJob[x.jobId] = (byJob[x.jobId] || 0) + (Number(x.count) || 0); });
+    Object.keys(byJob).forEach(jid=>{ const j = jobById(jid) || { name:'?' }; td.append(el('span', { class:'mneed', text:'+'+byJob[jid]+' person-day'+(byJob[jid] === 1 ? '' : 's')+' · '+j.name })); });
+    nr.append(td);
+  });
+  tbody.append(nr);
+  v.append(el('div', { class:'wrap' }, el('table', { class:'fgrid', style:'min-width:'+(200+weeks.length*170)+'px' }, el('thead', {}, head), tbody)));
+  v.append(el('p', { class:'muted', style:'margin-top:8px', text:'Click any week to open it. Chips show each person’s jobs for the week and how many days (×).' }));
+}
+
+// ================= JOBS =================
+function jobStats(){
+  const days = {}, need = {};
+  Object.keys(doc.weeks || {}).forEach(wk=>{ entriesOf(wk).forEach(e=>{ days[e.jobId] = (days[e.jobId] || 0) + 1; }); needsOf(wk).filter(x=>x.status !== 'covered').forEach(x=>{ need[x.jobId] = (need[x.jobId] || 0) + (Number(x.count) || 0); }); });
+  return { days, need };
+}
+const JF = { q:'', status:'open', client:'', coast:'', arch:false };
+function renderJobs(v){
+  const st = jobStats(), all = jobsList(true);
+  const clients = Array.from(new Set(all.map(j=>j.client || '').filter(Boolean))).sort();
+  const q = el('input', { type:'search', placeholder:'Search project, PO, client…', value:JF.q, style:'min-width:240px' });
+  const sSel = el('select', {}, el('option', { value:'open', text:'Open (not completed)' }), el('option', { value:'active', text:'Active / scheduled' }), el('option', { value:'pipe', text:'Quotes & bids' }), el('option', { value:'all', text:'All, incl. completed' }), ST_ALL.map(s=>el('option', { value:'s:'+s, text:s })));
+  sSel.value = JF.status;
+  const cSel = el('select', {}, el('option', { value:'', text:'All clients' }), clients.map(c=>el('option', { value:c, text:c }))); cSel.value = JF.client;
+  const oSel = el('select', {}, el('option', { value:'', text:'All coasts' }), COASTS.map(c=>el('option', { value:c, text:COAST[c] }))); oSel.value = JF.coast;
+  const cb = el('input', { type:'checkbox', checked: JF.arch });
+  const body = el('div');
+  const draw = ()=>{
+    JF.q = q.value; JF.status = sSel.value; JF.client = cSel.value; JF.coast = oSel.value; JF.arch = cb.checked;
+    const needle = JF.q.trim().toLowerCase();
+    const list = all.filter(j=>{
+      if(j.archived && !JF.arch) return false;
+      if(JF.client && j.client !== JF.client) return false;
+      if(JF.coast && j.coast !== JF.coast) return false;
+      const s = j.status || '';
+      if(JF.status === 'open' && s === ST_DONE) return false;
+      if(JF.status === 'active' && !(ST_ACTIVE.includes(s) || !s)) return false;
+      if(JF.status === 'pipe' && !ST_PIPE.includes(s)) return false;
+      if(JF.status.startsWith('s:') && s !== JF.status.slice(2)) return false;
+      if(needle && !(jobLabel(j)+' '+(j.note || '')+' '+s).toLowerCase().includes(needle)) return false;
+      return true;
+    });
+    body.innerHTML = '';
+    if(!list.length){ body.append(el('div', { class:'empty', text:'No jobs match.' })); return; }
+    const total = list.reduce((a,j)=>a+(Number(j.amount) || 0), 0);
+    body.append(el('div', { class:'totals', text:list.length+' project'+(list.length === 1 ? '' : 's')+(total ? ' · '+money(total)+' total' : '') }));
+    const tb = el('tbody');
+    COASTS.forEach(c=>{
+      const js = list.filter(j=>j.coast === c); if(!js.length) return;
+      tb.append(el('tr', { class:'grp' }, el('td', { colspan:'9', text:COAST[c]+' ('+js.length+')' })));
+      js.sort((a,b)=>(a.client || '').localeCompare(b.client || '') || a.name.localeCompare(b.name)).forEach(j=>tb.append(el('tr', { class: j.archived ? 'arch' : '' },
+        el('td', { text:j.client || '' }), el('td', {}, el('b', { text:j.name })), el('td', { text:j.po || '' }),
+        el('td', {}, j.status ? el('span', { class:'st '+stClass(j.status), text:j.status }) : null), el('td', { class:'amt', text:money(j.amount) }),
+        el('td', { text: j.startDate ? fmtShort(j.startDate) : '' }),
+        el('td', { text:(st.days[j.id] ? st.days[j.id]+' day'+(st.days[j.id] === 1 ? '' : 's') : '') + (st.need[j.id] ? ' · +'+st.need[j.id]+' needed' : ''), style: st.need[j.id] ? 'color:var(--bad);font-weight:600' : '' }),
+        el('td', { class:'muted', text:j.note || '' }), el('td', {}, el('button', { class:'btn small', text:'Edit', onclick:()=>openJobModal(j.id) })))));
+    });
+    body.append(el('div', { class:'wrap' }, el('table', { class:'plain' }, el('thead', {}, el('tr', {}, ['Client','Project','PO / WO','Status','Amount','Start','Scheduled','Notes',''].map(h=>el('th', { text:h })))), tb)));
+  };
+  [q, sSel, cSel, oSel, cb].forEach(x=>x.addEventListener(x === q ? 'input' : 'change', draw));
+  v.append(el('div', { class:'bar' }, el('button', { class:'btn accent', text:'+ Add job', onclick:()=>openJobModal() }),
+    el('span', { class:'muted', text:'The schedule pickers list active jobs; use “Include pending quotes & bids” when assigning to see the rest.' })));
+  v.append(el('div', { class:'filters' }, q, sSel, cSel, oSel, el('label', { class:'muted' }, cb, ' Show archived')), body);
+  draw();
+}
+function openJobModal(id){
+  const j = id ? jobById(id) : null, err = el('div', { class:'err' });
+  const cl = el('input', { type:'text', value: j ? (j.client || '') : '' }), nm = el('input', { type:'text', value: j ? j.name : '' }), po = el('input', { type:'text', value: j ? (j.po || '') : '' });
+  const stt = el('select', {}, el('option', { value:'', text:'(none)' }), ST_ALL.map(s=>el('option', { value:s, text:s, selected: !!(j && j.status === s) })));
+  const am = el('input', { type:'text', inputmode:'decimal', placeholder:'e.g. 12500', value: j && j.amount !== '' && j.amount != null ? String(j.amount) : '' });
+  const co = el('select', {}, COASTS.map(c=>el('option', { value:c, text:COAST[c], selected: (j ? j.coast : 'east') === c })));
+  const sd = el('input', { type:'date', value: j && j.startDate ? j.startDate : '' }), nt = el('textarea', { rows:'3' }); nt.value = j ? (j.note || '') : '';
+  const ar = el('input', { type:'checkbox', checked: !!(j && j.archived) });
+  const two = (a,b)=>el('div', { style:'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, a, b);
+  const box = el('div', {}, el('h2', { text: j ? 'Edit job' : 'Add job' }), fld('Client', cl), fld('Project / description', nm), two(fld('PO / work order', po), fld('Status', stt)), two(fld('Project amount ($)', am), fld('Coast', co)), fld('Start date (optional)', sd), fld('Notes', nt));
+  if(j) box.append(el('label', { style:'display:flex;gap:6px;align-items:center;margin-bottom:6px' }, ar, 'Archived (hide from pickers; past schedules keep it)'));
+  box.append(err, el('div', { class:'actions' }, el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+    const name = nm.value.trim(); if(!name){ err.textContent = 'Enter a project name.'; return; }
+    const key = x=>[(x.client || '').trim().toLowerCase(), x.name.trim().toLowerCase(), (x.po || '').trim().toLowerCase()].join('|');
+    const cand = { client:cl.value, name, po:po.value };
+    if(jobsList(true).some(x=>x.id !== id && key(x) === key(cand))){ err.textContent = 'That client, project and PO already exist.'; return; }
+    const amt = am.value.replace(/[$,\s]/g, ''); if(amt && isNaN(Number(amt))){ err.textContent = 'Amount must be a number.'; return; }
+    const jid = id || 'j'+uid();
+    setP(['jobs', jid], { id:jid, client:cl.value.trim(), name, po:po.value.trim(), status:stt.value, amount: amt ? Number(amt) : '', coast:co.value, startDate:sd.value || '', note:nt.value.trim(), archived: !!(j && ar.checked), created: j ? (j.created || Date.now()) : Date.now() });
+    closeModal();
+  } }))); openModal(box);
+}
+
+// ================= PEOPLE =================
+function renderPeople(v){
+  const list = peopleList();
+  v.append(el('div', { class:'bar' }, el('button', { class:'btn accent', text:'+ Add person', onclick:()=>openPersonModal('employee') }), el('button', { class:'btn', text:'+ Add subcontractor', onclick:()=>openPersonModal('sub') }),
+    el('span', { class:'muted', text:'Where someone is based decides when a 🏨 hotel flag appears (working the opposite coast).' })));
+  const tb = el('tbody');
+  list.forEach((p,i)=>tb.append(el('tr', { class: p.active === false ? 'arch' : '' },
+    el('td', {}, el('b', { text:p.name }), p.kind === 'sub' ? ' (subcontractor)' : ''), el('td', { text:p.role || '' }), el('td', {}, coastTag(p.home)), el('td', { class:'muted', text:p.note || '' }),
+    el('td', { style:'white-space:nowrap' }, el('button', { class:'btn small', text:'▲', disabled: i === 0, onclick:()=>movePerson(list, i, -1) }), ' ', el('button', { class:'btn small', text:'▼', disabled: i === list.length-1, onclick:()=>movePerson(list, i, 1) }), ' ',
+      el('button', { class:'btn small', text:'Edit', onclick:()=>openPersonModal(p.kind, p.id) })))));
+  v.append(el('table', { class:'plain' }, el('thead', {}, el('tr', {}, ['Name','Role','Based','Notes',''].map(h=>el('th', { text:h })))), tb));
+  const dsel = el('select', {}, [[4,'Monday – Thursday'],[5,'Monday – Friday'],[7,'Monday – Sunday']].map(([n,l])=>el('option', { value:String(n), text:l, selected: nDays() === n })));
+  dsel.addEventListener('change', ()=>{ setP(['settings','days'], Number(dsel.value)); renderAll(); });
+  v.append(el('div', { style:'margin-top:16px;max-width:320px' }, fld('Days shown on the schedule', dsel)));
+}
+function movePerson(list, i, dir){
+  const j = i + dir; if(j < 0 || j >= list.length) return;
+  const a = list.slice(); [a[i], a[j]] = [a[j], a[i]]; a.forEach((p,k)=>{ if(p.order !== k+1) setP(['people', p.id, 'order'], k+1); }); renderAll();
+}
+function openPersonModal(kind, id){
+  const p = id ? personById(id) : null, err = el('div', { class:'err' });
+  const nm = el('input', { type:'text', value: p ? p.name : '' }), rl = el('input', { type:'text', placeholder: kind === 'sub' ? 'e.g. Crew Force — cabler' : 'e.g. Technician', value: p ? (p.role || '') : '' });
+  const hm = el('select', {}, [['east','Based on the East Coast'],['west','Based on the West Coast'],['local','Local / no hotel needed']].map(([v2,l])=>el('option', { value:v2, text:l, selected: (p ? p.home : (kind === 'sub' ? 'local' : 'east')) === v2 })));
+  const nt = el('textarea', { rows:'2' }); nt.value = p ? (p.note || '') : '';
+  const ac = el('input', { type:'checkbox', checked: !p || p.active !== false });
+  const box = el('div', {}, el('h2', { text: p ? 'Edit person' : (kind === 'sub' ? 'Add subcontractor' : 'Add person') }), fld('Name', nm), fld('Role', rl), fld('Based', hm), fld('Notes', nt),
+    el('label', { style:'display:flex;gap:6px;align-items:center;margin-bottom:6px' }, ac, 'Active (shown on the schedule)'), err);
+  box.append(el('div', { class:'actions' }, el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+    const name = nm.value.trim(); if(!name){ err.textContent = 'Enter a name.'; return; }
+    const pid = id || 'p'+uid(); const order = p ? p.order : (peopleList().reduce((a,x)=>Math.max(a, x.order || 0), 0) + 1);
+    setP(['people', pid], { id:pid, name, role:rl.value.trim(), home:hm.value, kind: kind === 'sub' ? 'sub' : 'employee', note:nt.value.trim(), active: ac.checked, order });
+    closeModal();
+  } }))); openModal(box);
+}
+
+// ================= INIT =================
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click', ()=>showTab(b.dataset.tab)));
+const whoInput = $('#whoName'); whoInput.value = myName();
+whoInput.addEventListener('change', ()=>{ try{ localStorage.setItem('flsched-name', whoInput.value.trim()); }catch(e){} });
+$('#ovl').addEventListener('mousedown', e=>{ if(e.target.id === 'ovl') closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && $('#ovl').classList.contains('open')) closeModal(); });
+window.addEventListener('beforeunload', e=>{ if(queue.length || inflight){ e.preventDefault(); e.returnValue = ''; } });
+pull(true);
+})();
+</script>
+</body>
+</html>
