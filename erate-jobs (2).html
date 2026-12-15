@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Rate / RFPs — NCD Internal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board-bg:#EDEAE2; --board-line:#D9D4C7; --ink:#22262B; --ink-soft:#5A5F66;
+    --header-bg:#20242B; --header-text:#F4F1E8; --card-bg:#FFFDF8; --accent:#B5563C;
+    --east:#2F6DB5; --east-bg:#DCE9FA; --west:#D9822B; --west-bg:#FDE6C8; --local:#6B7078; --local-bg:#E8E6DF;
+    --bad:#B3261E; --bad-bg:#FBE3DE; --ok:#2C7A3E; --ok-bg:#DDF5E2; --warn-bg:#FFF1CC; --warn-line:#E0B84A;
+    --shadow:3px 3px 0 rgba(34,38,43,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{ background:radial-gradient(var(--board-line) 1px, transparent 1px) 0 0/22px 22px, var(--board-bg); font-family:'IBM Plex Sans',system-ui,sans-serif; color:var(--ink); min-height:100vh; font-size:14px; }
+  header.top{ background:var(--header-bg); color:var(--header-text); padding:18px 24px 14px; border-bottom:5px solid var(--accent); }
+  .top-inner{ max-width:1300px; margin:0 auto; display:flex; flex-wrap:wrap; gap:14px 24px; align-items:flex-end; justify-content:space-between; }
+  .back{ font-size:12px; color:#C7C3B7; text-decoration:none; font-family:'Oswald',sans-serif; letter-spacing:.5px; } .back:hover{ color:#fff; }
+  header.top h1{ font-family:'Oswald',sans-serif; font-weight:700; font-size:28px; margin:2px 0 0; letter-spacing:.3px; }
+  .top-right{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:12px; color:#C7C3B7; }
+  .who{ display:flex; align-items:center; gap:6px; } .who input{ background:#2C313A; border:1px solid #4A515C; color:#fff; padding:6px 8px; font:inherit; font-size:13px; width:150px; border-radius:2px; }
+  #syncState{ display:flex; align-items:center; gap:6px; } #syncState i{ width:8px; height:8px; border-radius:50%; background:#6DBE7D; display:inline-block; } #syncState.off i{ background:#E0A63A; }
+  main{ max-width:1300px; margin:0 auto; padding:16px 24px 60px; }
+  .tabs{ display:flex; gap:4px; border-bottom:2px solid var(--ink); margin-bottom:14px; flex-wrap:wrap; }
+  .tab{ font-family:'Oswald',sans-serif; font-weight:600; font-size:14px; letter-spacing:.3px; padding:9px 16px; background:transparent; border:0; border-bottom:4px solid transparent; margin-bottom:-2px; cursor:pointer; color:var(--ink-soft); }
+  .tab.active{ color:var(--ink); border-bottom-color:var(--accent); }
+  .btn{ font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; letter-spacing:.3px; padding:7px 12px; background:var(--card-bg); color:var(--ink); border:1.5px solid var(--ink); box-shadow:2px 2px 0 rgba(34,38,43,.2); cursor:pointer; border-radius:0; }
+  .btn:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 rgba(34,38,43,.25); }
+  .btn.primary{ background:var(--ink); color:#fff; } .btn.accent{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.small{ padding:3px 8px; font-size:11.5px; box-shadow:none; } .btn.danger{ color:var(--bad); border-color:var(--bad); } .btn:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
+  input,select,textarea{ font-family:'IBM Plex Sans',sans-serif; font-size:13px; color:var(--ink); border:1.3px solid var(--board-line); background:#fff; padding:6px 8px; border-radius:2px; outline:none; }
+  input:focus,select:focus,textarea:focus{ border-color:var(--accent); }
+  .bar{ display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:12px; }
+  .seg{ display:inline-flex; border:1.5px solid var(--ink); } .seg button{ border:0; background:var(--card-bg); padding:6px 14px; font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; } .seg button.active{ background:var(--ink); color:#fff; }
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .chip-s{ padding:5px 10px; border:1.3px solid var(--ink); background:var(--card-bg); font-size:12.5px; font-weight:600; }
+  .chip-s.east{ background:var(--east-bg); border-color:var(--east); } .chip-s.west{ background:var(--west-bg); border-color:var(--west); }
+  .chip-s.bad{ background:var(--bad-bg); border-color:var(--bad); } .chip-s.ok{ background:var(--ok-bg); border-color:var(--ok); }
+  .legend{ display:flex; gap:12px; align-items:center; font-size:12px; color:var(--ink-soft); }
+  .dot{ display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:4px; vertical-align:-1px; } .dot.east{ background:var(--east); } .dot.west{ background:var(--west); } .dot.local{ background:var(--local); }
+  .banner{ padding:9px 14px; border:1.5px solid var(--warn-line); background:var(--warn-bg); margin-bottom:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .banner.locked{ background:#E6E0F4; border-color:#9A8CC9; }
+  .empty{ padding:26px; text-align:center; color:var(--ink-soft); border:1.5px dashed var(--board-line); background:rgba(255,253,248,.5); }
+  .muted{ color:var(--ink-soft); }
+
+  .wrap{ overflow:auto; border:1.5px solid var(--ink); background:var(--card-bg); box-shadow:var(--shadow); }
+  table.fgrid{ border-collapse:collapse; width:100%; min-width:860px; table-layout:fixed; }
+  table.fgrid th{ background:var(--header-bg); color:var(--header-text); font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; letter-spacing:.4px; padding:8px 10px; text-align:left; vertical-align:top; }
+  table.fgrid th.who-h{ width:190px; }
+  table.fgrid th .dd{ font-family:'IBM Plex Sans'; font-weight:500; font-size:11px; opacity:.8; display:block; }
+  table.fgrid th .mark{ display:block; margin-top:3px; font-family:'IBM Plex Sans'; font-size:10.5px; background:#fff; color:var(--ink); padding:1px 5px; border-left:4px solid var(--east); }
+  table.fgrid th .mark.west{ border-left-color:var(--west); }
+  table.fgrid td{ border-top:1px solid var(--board-line); border-left:1px solid var(--board-line); padding:4px; vertical-align:top; height:62px; }
+  table.fgrid td.pname{ border-left:0; border-left:6px solid var(--local); background:#FAF7EE; padding:8px 10px; }
+  table.fgrid td.pname.east{ border-left-color:var(--east); } table.fgrid td.pname.west{ border-left-color:var(--west); } table.fgrid td.pname.off{ opacity:.55; }
+  .pname b{ display:block; font-size:14px; } .pname .role{ font-size:11.5px; color:var(--ink-soft); } .pname .home{ display:inline-block; margin-top:3px; font-size:10.5px; font-weight:600; padding:0 6px; border-radius:8px; color:#fff; background:var(--local); }
+  .pname .home.east{ background:var(--east); } .pname .home.west{ background:var(--west); }
+  tr.grp td{ background:#E7E2D4; font-family:'Oswald',sans-serif; font-weight:600; letter-spacing:.4px; padding:5px 10px; border-top:2px solid var(--ink); height:auto; }
+  td.cell{ cursor:pointer; position:relative; } td.cell:hover{ background:#FBF6E6; } td.cell.over{ background:#FFF1CC; outline:2px dashed var(--accent); outline-offset:-3px; }
+  td.cell.multi{ background:var(--bad-bg); }
+  .locked td.cell{ cursor:default; } .locked td.cell:hover{ background:inherit; }
+  .ech{ border-left:5px solid var(--east); background:var(--east-bg); padding:3px 6px; margin-bottom:3px; font-size:12.5px; line-height:1.3; cursor:grab; position:relative; }
+  .ech.west{ border-left-color:var(--west); background:var(--west-bg); }
+  .ech .j{ font-weight:600; } .ech .n{ font-size:11px; color:var(--ink-soft); } .ech .tag{ font-size:9.5px; font-weight:700; letter-spacing:.4px; color:#fff; background:var(--east); padding:0 4px; border-radius:2px; margin-right:4px; vertical-align:1px; } .ech.west .tag{ background:var(--west); }
+  .ech .hotel{ float:right; font-size:11px; } .locked .ech{ cursor:default; }
+  .addhint{ font-size:11px; color:#B8B3A4; padding:2px 4px; } td.cell:hover .addhint{ color:var(--accent); }
+  .nch{ border:2px dashed var(--bad); background:#fff; padding:3px 6px; margin-bottom:3px; font-size:12px; cursor:pointer; border-left-width:5px; border-left-style:solid; }
+  .nch.east{ border-left-color:var(--east); } .nch.west{ border-left-color:var(--west); }
+  .nch .cnt{ font-weight:700; color:var(--bad); } .nch.covered{ border-color:var(--ok); border-style:solid; background:var(--ok-bg); } .nch.covered .cnt{ color:var(--ok); }
+  .nch.east.covered{ border-left-color:var(--east); } .nch.west.covered{ border-left-color:var(--west); }
+  tr.needrow td{ background:#FFF8F6; } tr.needrow td.pname{ border-left-color:var(--bad); }
+  .log{ margin-top:14px; font-size:12px; color:var(--ink-soft); } .log summary{ cursor:pointer; font-weight:600; color:var(--ink); } .log div{ padding:2px 0; }
+
+  table.plain{ border-collapse:collapse; width:100%; background:var(--card-bg); border:1.5px solid var(--ink); box-shadow:var(--shadow); font-size:13px; }
+  table.plain th{ background:var(--header-bg); color:var(--header-text); font-family:'Oswald',sans-serif; font-weight:600; font-size:12px; text-align:left; padding:7px 10px; }
+  table.plain td{ border-top:1px solid var(--board-line); padding:7px 10px; vertical-align:top; } table.plain tr.arch td{ opacity:.5; }
+  .coast{ display:inline-block; font-size:10.5px; font-weight:700; color:#fff; padding:1px 7px; border-radius:9px; background:var(--east); } .coast.west{ background:var(--west); } .coast.local{ background:var(--local); }
+  .mcell{ cursor:pointer; } .mcell:hover{ background:#FBF6E6; }
+  .mchip{ display:block; font-size:11.5px; border-left:4px solid var(--east); background:var(--east-bg); padding:1px 5px; margin-bottom:2px; } .mchip.west{ border-left-color:var(--west); background:var(--west-bg); }
+  .mneed{ display:block; font-size:11.5px; font-weight:700; color:var(--bad); }
+
+  .overlay{ position:fixed; inset:0; background:rgba(20,22,26,.55); display:none; align-items:flex-start; justify-content:center; z-index:50; padding:24px 14px; overflow:auto; } .overlay.open{ display:flex; }
+  .modal{ background:var(--card-bg); border:1.5px solid var(--ink); box-shadow:5px 5px 0 rgba(34,38,43,.25); width:100%; max-width:520px; padding:18px 22px 16px; }
+  .modal h2{ font-family:'Oswald',sans-serif; margin:0 0 10px; font-size:20px; }
+  .fld{ margin-bottom:10px; } .fld label.l{ display:block; font-family:'Oswald',sans-serif; font-weight:600; font-size:11px; letter-spacing:.6px; color:var(--ink-soft); margin-bottom:3px; text-transform:uppercase; }
+  .fld input[type=text],.fld input[type=date],.fld input[type=number],.fld select,.fld textarea{ width:100%; }
+  .days{ display:flex; gap:10px; flex-wrap:wrap; } .days label{ display:flex; gap:4px; align-items:center; font-size:13px; cursor:pointer; }
+  .actions{ display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:12px; align-items:center; } .actions .sp{ flex:1; }
+  .err{ color:var(--bad); font-weight:600; font-size:12.5px; min-height:16px; margin:4px 0; }
+  .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; font-size:13px; z-index:99; display:none; }
+  #printRoot{ display:none; }
+  @media print{
+    @page{ size:letter landscape; margin:.45in; }
+    body.printing{ background:#fff !important; } body.printing > *:not(#printRoot){ display:none !important; } body.printing #printRoot{ display:block !important; }
+  }
+  .pr{ font-family:'IBM Plex Sans',Arial,sans-serif; color:#111; font-size:11px; } .pr h1{ font-family:'Oswald',Arial,sans-serif; font-size:20px; margin:0 0 2px; } .pr .sub{ color:#444; margin-bottom:10px; }
+  .pr table{ width:100%; border-collapse:collapse; table-layout:fixed; } .pr th{ background:#20242B; color:#fff; padding:5px 7px; text-align:left; font-size:11px; } .pr td{ border:1px solid #bbb; padding:4px 6px; vertical-align:top; height:44px; }
+  .pr td.pn{ background:#f3f1e9; font-weight:700; width:150px; } .pr .e{ border-left:5px solid #2F6DB5; background:#DCE9FA; padding:1px 4px; margin-bottom:2px; } .pr .w{ border-left:5px solid #D9822B; background:#FDE6C8; padding:1px 4px; margin-bottom:2px; }
+  .pr .nd{ border:1.5px dashed #B3261E; padding:1px 4px; margin-bottom:2px; } .pr .foot{ margin-top:8px; color:#444; }
+  @media(max-width:800px){ main{ padding:12px; } }
+  /* central / other coast */
+  :root{ --central:#6B7078; --central-bg:#E8E6DF; }
+  .ech.central{ border-left-color:var(--central); background:var(--central-bg); } .ech.central .tag{ background:var(--central); }
+  .nch.central,.nch.central.covered{ border-left-color:var(--central); } .mchip.central{ border-left-color:var(--central); background:var(--central-bg); }
+  table.fgrid th .mark.central{ border-left-color:var(--central); } .coast.central{ background:var(--central); } .dot.central{ background:var(--central); }
+  .chip-s.central{ background:var(--central-bg); border-color:var(--central); }
+  .ech .cl{ font-size:10.5px; color:var(--ink-soft); }
+  .filters{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; } .filters input,.filters select{ font:inherit; padding:5px 8px; border:1.5px solid var(--ink); background:#fff; }
+  .st{ display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:9px; background:#E8E6DF; color:var(--ink); white-space:nowrap; } .st.act{ background:#CFE8D2; } .st.pipe{ background:#FDE6C8; } .st.done{ background:#DDDDDD; color:#555; }
+  td.amt{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } .totals{ margin:8px 0; font-weight:600; }
+  /* ===== E-Rate Jobs ===== */
+  .hero{ background:#fff; border:1.5px solid var(--ink); box-shadow:var(--shadow); padding:14px 18px; margin-bottom:14px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .hero h2{ font-family:'Oswald',sans-serif; font-size:22px; margin:0; } .hero .sub{ color:var(--ink-soft); font-size:13px; }
+  .pill{ margin-left:auto; background:var(--header-bg); color:#fff; font-weight:600; padding:6px 16px; border-radius:20px; font-size:14px; }
+  table.ej{ border-collapse:collapse; width:100%; background:var(--card-bg); border:1.5px solid var(--ink); box-shadow:var(--shadow); font-size:13px; }
+  table.ej th{ background:var(--header-bg); color:var(--header-text); font-family:'Oswald',sans-serif; font-weight:600; font-size:12px; text-align:left; padding:8px 10px; letter-spacing:.2px; }
+  table.ej td{ border-top:1px solid var(--board-line); padding:9px 10px; vertical-align:top; } table.ej tbody tr.jr{ cursor:pointer; } table.ej tbody tr.jr:hover td{ background:#FBF6EA; }
+  table.ej td.cl b{ display:block; font-size:14px; } table.ej td.cl .desc{ color:var(--ink-soft); font-size:12px; margin-top:1px; }
+  .tbd{ font-weight:700; } .muted2{ color:var(--ink-soft); } .req{ display:block; font-size:10.5px; font-weight:700; color:#8A5A00; letter-spacing:.4px; }
+  .pmneed{ color:#8A5A00; font-weight:700; } .pmchip{ display:inline-block; background:#E4ECF4; border:1px solid #B8C8DA; padding:1px 8px; border-radius:11px; margin:0 4px 3px 0; font-size:12.5px; }
+  .warnbox{ display:inline-block; background:#FFEBC2; color:#7A4E00; font-weight:700; padding:4px 10px; border-radius:6px; } .sub2{ display:block; color:var(--ink-soft); font-size:12px; }
+  .soon{ display:inline-block; font-size:10.5px; font-weight:700; padding:0 6px; border-radius:8px; margin-left:4px; background:#FBE3DE; color:var(--bad); } .soon.ok{ background:#FFF1CC; color:#7A4E00; }
+  .stg{ display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:9px; background:#E8E6DF; margin-top:4px; } .stg.act{ background:#CFE8D2; } .stg.sub{ background:#D8E6F7; } .stg.won{ background:#BFE3C6; } .stg.lost{ background:#E2E2E2; color:#555; }
+  a.plink{ font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; } a.plink:hover{ text-decoration:underline; } a.find{ color:var(--ink-soft); font-size:12px; white-space:nowrap; }
+  h3.sec{ font-family:'Oswald',sans-serif; font-size:19px; margin:22px 0 8px; }
+  .pms{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:6px; margin-bottom:6px; } .pms label{ display:flex; gap:6px; align-items:center; border:1.5px solid var(--board-line); background:#fff; padding:5px 8px; cursor:pointer; }
+  .leadgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:14px; } .lead{ background:#fff; border:1.5px solid var(--ink); box-shadow:var(--shadow); padding:14px 16px; display:flex; flex-direction:column; gap:7px; }
+  .lead h4{ margin:0; font-family:'Oswald',sans-serif; font-size:17px; } .lead .loc{ color:var(--ink-soft); font-size:12.5px; } .lead .fitn{ font-size:13px; } .lead .acts{ display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:6px; }
+  .fit{ display:inline-block; font-size:11px; font-weight:700; padding:1px 9px; border-radius:9px; color:#fff; } .fit.High{ background:#2C7A3E; } .fit.Medium{ background:#C28A12; } .fit.Low{ background:#7A7F87; }
+  .newb{ display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em; background:#B5563C; color:#fff; padding:1px 7px; border-radius:9px; margin-right:4px; }
+  .tagc{ display:inline-block; font-size:11px; background:#E8E6DF; padding:1px 8px; border-radius:9px; margin-right:4px; }
+  .infobox{ background:#fff; border:1.5px solid var(--ink); border-left:6px solid var(--accent); padding:10px 14px; margin-bottom:14px; font-size:13px; line-height:1.5; } .infobox b{ font-weight:700; }
+  .lead.pursuing{ opacity:.7; border-style:dashed; } .lead.passed{ opacity:.5; }
+  .pr table.ej2{ table-layout:auto; } .pr .tb{ font-weight:700; } .pr .warn{ background:#FFEBC2; padding:1px 4px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <a class="back" href="index.html">&larr; NCD INTERNAL</a>
+      <h1>E-Rate / RFPs</h1>
+    </div>
+    <div class="top-right">
+      <div class="who"><label for="whoName">Your name</label><input id="whoName" type="text" placeholder="e.g. Cory" maxlength="40" autocomplete="off"></div>
+      <div id="syncState"><i></i><span id="syncText">Loading&hellip;</span></div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="jobs">Active jobs</button>
+    <button class="tab" data-tab="leads">Potential E-Rate jobs</button>
+    <button class="tab" data-tab="pms">Project managers</button>
+  </div>
+  <div id="view"></div>
+</main>
+<div class="overlay" id="ovl"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<div id="printRoot"></div>
+<script>
+(function(){
+'use strict';
+const SEED = {"staff":{"s1":{"id":"s1","name":"Paul","note":"","active":true,"order":1},"s2":{"id":"s2","name":"Frankie","note":"","active":true,"order":2},"s3":{"id":"s3","name":"Nick","note":"","active":true,"order":3},"s4":{"id":"s4","name":"Mike Smith","note":"","active":true,"order":4},"s5":{"id":"s5","name":"Jim H","note":"","active":true,"order":5}},"jobs":{"e01":{"id":"e01","client":"William Floyd","title":"","stage":"Bid in progress","wtType":"completed","wtDate":"","wtTime":"","pms":{"s1":true,"s2":true},"dueDate":"","dueTime":"","dueUnconfirmed":false,"qDate":"","qTime":"","cDate":"","cTime":"","form470":"","url":"","notes":"Working with CDW on CDW paper.","created":0},"e02":{"id":"e02","client":"Herricks","title":"","stage":"Pre-bid","wtType":"none","wtDate":"","wtTime":"","pms":{"s1":true,"s2":true},"dueDate":"2027-01-20","dueTime":"","dueUnconfirmed":true,"qDate":"","qTime":"","cDate":"","cTime":"","form470":"","url":"","notes":"Confirm proposal due year. (The original sheet showed 1/20/26; entered here as 1/20/27 and flagged.)","created":0},"e03":{"id":"e03","client":"Uniondale","title":"","stage":"Bid in progress","wtType":"none","wtDate":"","wtTime":"","pms":{"s1":true,"s2":true,"s3":true},"dueDate":"2027-01-18","dueTime":"14:00","dueUnconfirmed":false,"qDate":"2026-12-11","qTime":"14:00","cDate":"2026-12-18","cTime":"17:00","form470":"","url":"","notes":"Form 470 certified 12/4/26.","created":0},"e04":{"id":"e04","client":"Baldwin","title":"","stage":"Pre-bid","wtType":"required","wtDate":"2026-12-18","wtTime":"15:30","pms":{"s4":true,"s5":true},"dueDate":"2027-02-17","dueTime":"14:00","dueUnconfirmed":false,"qDate":"2027-01-08","qTime":"14:00","cDate":"2027-01-19","cTime":"17:00","form470":"","url":"","notes":"Required site visit. Administration Building, 960 Hastings Street, Baldwin.","created":0},"e05":{"id":"e05","client":"North Babylon","title":"","stage":"Pre-bid","wtType":"required","wtDate":"2027-01-08","wtTime":"14:30","pms":{},"dueDate":"2027-02-19","dueTime":"14:00","dueUnconfirmed":false,"qDate":"2027-01-15","qTime":"14:00","cDate":"2027-01-19","cTime":"17:00","form470":"270006653","url":"https://publicdata.usac.org/EPC/Prd/Form470/270006653/123884/23023369-USAC_FCC_FORM_470_APPLICATION_270006653_CERTIFIED.pdf","notes":"May NOT want to attend the walkthrough. LanRover and CDW both bidding. Required visit at North Babylon High School, 1 Phelps Lane. Posting check: the Form 470 (posted 12/4/26) is a Category 2 request; Govly lists respond-by 1/1/27 while this sheet has proposals due 2/19/27 — confirm which governs.","created":0},"e06":{"id":"e06","client":"Vibrant Emotional Health","title":"","stage":"Pre-bid","wtType":"optional","wtDate":"","wtTime":"","pms":{},"dueDate":"","dueTime":"","dueUnconfirmed":false,"qDate":"2026-12-28","qTime":"","cDate":"","cTime":"","form470":"","url":"","notes":"Pre-bid information session is not mandatory.","created":0},"e07":{"id":"e07","client":"SCWA","title":"","stage":"Nearly done","wtType":"none","wtDate":"","wtTime":"","pms":{"s5":true},"dueDate":"","dueTime":"","dueUnconfirmed":false,"qDate":"","qTime":"","cDate":"","cTime":"","form470":"","url":"","notes":"Added 12/15 (left off the original list). Jim is taking this one; almost done.","created":0},"e08":{"id":"e08","client":"Nassau CC","title":"Cabling bid","stage":"Nearly done","wtType":"none","wtDate":"","wtTime":"","pms":{"s3":true},"dueDate":"","dueTime":"","dueUnconfirmed":false,"qDate":"","qTime":"","cDate":"","cTime":"","form470":"","url":"","notes":"Added 12/15 (left off the original list). Nick is taking this one; almost done.","created":0}},"leads":{"l1":{"id":"l1","client":"Ossining UFSD (via Southern Westchester BOCES)","location":"Westchester County, NY","title":"Fiber-optic cabling, equipment and installation","category":"Structured cabling / fiber","fit":"High","fitNote":"About 3,800 ft of 10-strand OM4 multimode fiber, ~230 LC terminations, 15 fiber trays and 18 LC patch panels. Pull, terminate/splice, test and certify. Corning specified, equivalents allowed; labor must be itemized separately. No walkthrough listed. Straight structured-cabling work.","respondBy":"2026-12-23","form470":"270004536","url":"https://publicdata.usac.org/EPC/Prd/Form470/270004536/123677/22981116-USAC_FCC_FORM_470_APPLICATION_270004536_CERTIFIED.pdf","url2":"https://app.govly.com/public/opportunities/17423813","status":"New","created":0},"l2":{"id":"l2","client":"Long Beach City School District","location":"Long Beach, Nassau County, NY","title":"FY2027 Category 2 network equipment, cabling and installation","category":"Network install (switches, Wi-Fi)","fit":"Medium","fitNote":"30 switches (Juniper), 476 wireless access points (Aruba) and 1,950 CAT6 patch cords, with staging, mounting, cutovers, labeling and documentation required. The install and cabling labor fits NCD; the equipment is brand-specific, so check reseller/manufacturer authorization before bidding. No walkthrough listed.","respondBy":"2026-12-22","form470":"270005184","url":"https://publicdata.usac.org/EPC/Prd/Form470/270005184/123845/22975352-USAC_FCC_FORM_470_APPLICATION_270005184_CERTIFIED.pdf","url2":"https://app.govly.com/public/opportunities/17416541","status":"New","created":0},"l3":{"id":"l3","client":"Sacred Heart High School","location":"Yonkers, NY","title":"Category 2 Wi-Fi equipment (Ubiquiti UniFi)","category":"Equipment only","fit":"Low","fitNote":"31 UniFi access points, 2 switches and 33 connectors/components. Installation and configuration are NOT requested, and bidders must be authorized resellers — equipment supply only, little for NCD’s field crews.","respondBy":"2027-01-01","form470":"270006825","url":"https://publicdata.usac.org/EPC/Prd/Form470/270006825/11103/23021954-USAC_FCC_FORM_470_APPLICATION_270006825_CERTIFIED.pdf","url2":"https://app.govly.com/public/opportunities/17453506","status":"New","created":0}}};
+const API = '/api/erate';
+
+// ================= helpers =================
+const $ = (s, r)=> (r||document).querySelector(s);
+function el(tag, attrs){
+  const e = document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v = attrs[k]; if(v == null || v === false) continue;
+    if(k === 'class') e.className = v; else if(k === 'text') e.textContent = v;
+    else if(k.slice(0,2) === 'on') e.addEventListener(k.slice(2), v);
+    else if(k === 'value') e.value = v; else if(k === 'checked') e.checked = !!v; else if(k === 'disabled') e.disabled = !!v; else if(k === 'selected') e.selected = !!v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for(let i=2;i<arguments.length;i++) [].concat(arguments[i]).forEach(c=>{ if(c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+const pad = n=>String(n).padStart(2,'0');
+const dstr = d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate = s=>{ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n)=>{ const d = pdate(s); d.setDate(d.getDate()+n); return dstr(d); };
+const mondayOf = s=>{ const d = pdate(s); return addDays(s, -((d.getDay()+6)%7)); };
+const todayStr = ()=>dstr(new Date());
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'], DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const fmtShort = s=>{ const d = pdate(s); return MON[d.getMonth()]+' '+d.getDate(); };
+const fmtLong = s=>{ const d = pdate(s); return MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear(); };
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.style.display = 'none'; }, 2800); }
+function myName(){ try{ return localStorage.getItem('erate-name') || localStorage.getItem('flsched-name') || localStorage.getItem('camlog-name') || ''; }catch(e){ return ''; } }
+const stamp = ()=>new Date().toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+
+// ================= shared store (field-level patches) =================
+let doc = {}, rev = -1, queue = [], inflight = false, needPull = false, deferred = false, online = true, flushTimer = null, lastActivity = 0;
+function localSet(path, val){ let o = doc; for(let i=0;i<path.length-1;i++){ const k = path[i]; if(!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; } o[path[path.length-1]] = val; }
+function localDel(path){ let o = doc; for(let i=0;i<path.length-1;i++){ o = o && o[path[i]]; if(!o || typeof o !== 'object') return; } delete o[path[path.length-1]]; }
+function setP(path, val){ localSet(path, val); queue.push({ op:'set', path, value: val }); schedule(); }
+function delP(path){ localDel(path); queue.push({ op:'del', path }); schedule(); }
+function schedule(ms){ clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms == null ? 300 : ms); setSync(); }
+function setSync(){ const s = $('#syncState'); if(!s) return; s.className = !online ? 'off' : ''; $('#syncText').textContent = !online ? 'Offline — will keep trying' : (queue.length || inflight) ? 'Saving…' : 'All changes saved'; }
+async function api(ops){ return fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ops }), keepalive: ops.length < 40 }); }
+async function flush(){
+  if(inflight || !queue.length) return;
+  inflight = true; const batch = queue.splice(0, queue.length);
+  try{
+    const r = await api(batch);
+    if(r.status >= 400 && r.status < 500){ toast('Something could not be saved (rejected by the server).'); }
+    else if(!r.ok) throw new Error('http '+r.status);
+    else { const j = await r.json(); if(rev >= 0 && j.rev !== rev + 1) needPull = true; rev = j.rev; online = true; }
+  }catch(e){ queue = batch.concat(queue); online = false; inflight = false; setSync(); schedule(3000); return; }
+  inflight = false; online = true; setSync();
+  if(queue.length) schedule(50); else if(needPull){ needPull = false; pull(true); }
+}
+['input','keydown','focusin','change'].forEach(ev=>document.addEventListener(ev, ()=>{ lastActivity = Date.now(); }, true));
+function isTyping(){ const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'whoName' && Date.now() - lastActivity < 5000); }
+async function pull(force){
+  if(inflight || queue.length) return;
+  try{
+    const r = await fetch(API + (force || rev < 0 ? '' : '?since='+rev), { cache:'no-store' });
+    const j = await r.json(); online = true;
+    if(!j.changed && !force && rev >= 0){ setSync(); return; }
+    if(inflight || queue.length) return;
+    if(isTyping() && rev >= 0){ deferred = true; return; }
+    const first = rev < 0;
+    doc = j.doc || {}; rev = j.rev; deferred = false;
+    if(first && j.rev === 0 && !Object.keys(doc).length && SEED){ await api([{ op:'init', value: SEED }]); return pull(true); }
+    setSync(); renderAll();
+  }catch(e){ online = false; setSync(); }
+}
+document.addEventListener('focusout', ()=>{ if(deferred) setTimeout(()=>{ if(!isTyping()) pull(true); }, 250); });
+setInterval(()=>{ if(deferred && !isTyping()) pull(true); }, 1500);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden'){ if(queue.length){ const b = queue.splice(0); try{ api(b); }catch(e){} } } else pull(); });
+window.addEventListener('pagehide', ()=>{ if(queue.length){ const b = queue.splice(0); try{ api(b); }catch(e){} } });
+setInterval(()=>pull(), 4000);
+
+// ================= model =================
+const STAGES = ['Pre-bid','Bid in progress','Nearly done','Submitted','Awarded','Lost','No bid'];
+const ACTIVE = ['Pre-bid','Bid in progress','Nearly done'];
+const stgClass = s=>ACTIVE.includes(s) ? 'act' : s === 'Submitted' ? 'sub' : s === 'Awarded' ? 'won' : 'lost';
+const WT = { none:'None', tbd:'TBD', optional:'Optional', scheduled:'Scheduled', required:'Required', completed:'Completed' };
+const S = { tab:'jobs', stage:'active', pm:'', q:'', sort:'next', showPassed:false, fit:'hm' };
+let SEEN0 = 0; try{ SEEN0 = Number(localStorage.getItem('erate-leads-seen')) || 0; }catch(e){}
+const isNewLead = l=>!!(l.auto && l.status === 'New' && (l.created || 0) > SEEN0);
+function markSeen(){ if(!S.leadsViewed) return; try{ localStorage.setItem('erate-leads-seen', String(Date.now())); }catch(e){} }
+window.addEventListener('pagehide', markSeen); document.addEventListener('visibilitychange', ()=>{ if(document.hidden) markSeen(); });
+const staffList = ()=>Object.values(doc.staff || {}).sort((a,b)=>(a.order||0)-(b.order||0));
+const staffById = id=>(doc.staff && doc.staff[id]) || null;
+const jobsAll = ()=>Object.values(doc.jobs || {});
+const jobById = id=>(doc.jobs && doc.jobs[id]) || null;
+const leadsAll = ()=>Object.values(doc.leads || {});
+const isActive = j=>ACTIVE.includes(j.stage || 'Pre-bid');
+const pmIds = j=>Object.keys(j.pms || {}).filter(id=>j.pms[id] && staffById(id));
+const fmtD = s=>{ if(!s) return ''; const [y,m,d] = s.split('-').map(Number); return m+'/'+d+'/'+String(y).slice(2); };
+const fmtT = t=>{ if(!t) return ''; const [h,m] = t.split(':').map(Number); return ((h%12)||12)+':'+pad(m)+' '+(h < 12 ? 'AM' : 'PM'); };
+const fmtDT = (d,t)=>d ? fmtD(d)+(t ? '  '+fmtT(t) : '') : '';
+const daysUntil = s=>Math.round((pdate(s) - pdate(todayStr()))/86400000);
+function safeUrl(u){ u = (u || '').trim(); if(!u) return ''; if(!/^https?:\/\//i.test(u)){ if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u)) u = 'https://'+u; else return null; } try{ const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; }catch(e){ return null; } }
+const googleFind = (client,extra)=>'https://www.google.com/search?q='+encodeURIComponent('"'+client+'" '+(extra || 'E-Rate FY2027 Form 470 RFP'));
+const LINK_USAC = 'https://portal.usac.org/suite/', LINK_GOVLY = 'https://app.govly.com/public/opportunities';
+function extLink(href, text, cls){ return el('a', { href, target:'_blank', rel:'noopener noreferrer', class:cls || 'plink', text }); }
+function nextDeadline(j){
+  const c = [], t = todayStr();
+  if(j.wtDate && ['scheduled','required','optional'].includes(j.wtType)) c.push({ d:j.wtDate, l:'walkthrough' });
+  if(j.qDate) c.push({ d:j.qDate, l:'questions due' });
+  if(j.dueDate) c.push({ d:j.dueDate, l:'proposal due' });
+  const f = c.filter(x=>x.d >= t).sort((a,b)=>a.d < b.d ? -1 : 1); return f[0] || null;
+}
+function soonBadge(d, overdueOk){
+  if(!d) return null; const n = daysUntil(d);
+  if(n < 0) return overdueOk ? el('span', { class:'soon', text:'past' }) : null;
+  if(n === 0) return el('span', { class:'soon', text:'today' });
+  if(n <= 7) return el('span', { class:'soon', text:n+'d' });
+  if(n <= 21) return el('span', { class:'soon ok', text:n+'d' }); return null;
+}
+
+// ================= modal / nav =================
+function openModal(node){ const m = $('#modal'); m.innerHTML = ''; m.append(node); $('#ovl').classList.add('open'); }
+function closeModal(){ $('#ovl').classList.remove('open'); $('#modal').innerHTML = ''; renderAll(); }
+const fld = (label, input)=>el('div', { class:'fld' }, el('label', { class:'l', text:label }), input);
+const two = (a,b)=>el('div', { style:'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, a, b);
+function showTab(t){ S.tab = t; document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.tab === t)); renderAll(); }
+function tabBadge(){ const b = document.querySelector('.tab[data-tab="leads"]'); if(!b) return; const n = leadsAll().filter(l=>isNewLead(l) && l.fit !== 'Low').length; b.textContent = 'Potential E-Rate jobs'+(n ? '  ('+n+' new)' : ''); }
+function renderAll(){ if(rev < 0) return; tabBadge(); const v = $('#view'); const sc = window.scrollY; v.innerHTML = ''; ({ jobs:renderJobs, leads:renderLeads, pms:renderPMs }[S.tab] || renderJobs)(v); window.scrollTo(0, sc); }
+
+// ================= JOBS =================
+function filteredJobs(){
+  const needle = S.q.trim().toLowerCase();
+  let list = jobsAll().filter(j=>{
+    const st = j.stage || 'Pre-bid';
+    if(S.stage === 'active' && !ACTIVE.includes(st)) return false;
+    if(S.stage === 'submitted' && st !== 'Submitted') return false;
+    if(S.stage === 'awarded' && st !== 'Awarded') return false;
+    if(S.stage === 'closed' && !['Lost','No bid'].includes(st)) return false;
+    if(S.pm === '__none__' && pmIds(j).length) return false;
+    if(S.pm && S.pm !== '__none__' && !(j.pms && j.pms[S.pm])) return false;
+    if(needle && !((j.client || '')+' '+(j.title || '')+' '+(j.notes || '')+' '+(j.form470 || '')).toLowerCase().includes(needle)) return false;
+    return true;
+  });
+  const key = { next: j=>{ const n = nextDeadline(j); return n ? n.d : '9999'; }, due: j=>j.dueDate || '9999', client: j=>(j.client || '').toLowerCase() }[S.sort] || (j=>'');
+  return list.sort((a,b)=>key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : (a.client || '').localeCompare(b.client || ''));
+}
+function wtCell(j){
+  const t = j.wtType || 'none', dt = fmtDT(j.wtDate, j.wtTime);
+  if(t === 'completed') return el('span', { class:'muted2', text:'Completed' });
+  if(t === 'none') return el('span', { class:'muted2', text:'None' });
+  if(t === 'tbd') return el('span', { class:'muted2', text:'TBD' });
+  const w = el('div');
+  if(t === 'optional') w.append(dt ? el('b', { text:fmtD(j.wtDate) }) : el('span', { class:'muted2', text:'Optional, TBD' }));
+  else w.append(dt ? el('b', { text:fmtD(j.wtDate) }) : el('b', { class:'tbd', text:'TBD' }));
+  if(j.wtDate && j.wtTime) w.append(el('span', { class:'sub2', text:fmtT(j.wtTime) }));
+  if(t === 'required') w.append(el('span', { class:'req', text:'REQUIRED' }));
+  if(t === 'optional' && dt) w.append(el('span', { class:'sub2', text:'optional' }));
+  if(isActive(j) && j.wtDate) w.append(soonBadge(j.wtDate, false) || '');
+  return w;
+}
+function pmCell(j){
+  const ids = pmIds(j); const c = el('div', { title:'Click to assign', style:'cursor:pointer;min-height:22px' });
+  if(!ids.length) c.append(el('span', { class:'pmneed', text:'PM needed' })); else ids.forEach(id=>c.append(el('span', { class:'pmchip', text:staffById(id).name })));
+  c.addEventListener('click', ev=>{ ev.stopPropagation(); openAssignModal(j.id); }); return c;
+}
+function dueCell(j){
+  if(!j.dueDate) return el('span', { class:'tbd', text:'TBD' });
+  const w = el('div');
+  if(j.dueUnconfirmed) w.append(el('span', { class:'warnbox', title:'Date not confirmed — check the posting', text:fmtD(j.dueDate) }));
+  else w.append(el('b', { text:fmtD(j.dueDate) }), isActive(j) ? (soonBadge(j.dueDate, true) || '') : '');
+  if(j.dueTime) w.append(el('span', { class:'sub2', text:fmtT(j.dueTime) }));
+  return w;
+}
+function postCell(j){
+  const u = safeUrl(j.url); const w = el('div');
+  if(u) w.append(extLink(u, 'Open posting ↗'));
+  else w.append(extLink(googleFind(j.client || ''), 'Find posting ↗', 'find'));
+  if(j.form470) w.append(el('span', { class:'sub2', text:'470 #'+j.form470 }));
+  w.querySelectorAll('a').forEach(a=>a.addEventListener('click', ev=>ev.stopPropagation())); return w;
+}
+function renderJobs(v){
+  const all = jobsAll(), act = all.filter(isActive), list = filteredJobs();
+  const needPm = act.filter(j=>!pmIds(j).length).length;
+  const soon = act.filter(j=>j.dueDate && !j.dueUnconfirmed && daysUntil(j.dueDate) >= 0 && daysUntil(j.dueDate) <= 30).length;
+  const nxt = act.map(j=>({ j, n:nextDeadline(j) })).filter(x=>x.n).sort((a,b)=>a.n.d < b.n.d ? -1 : 1)[0];
+  v.append(el('div', { class:'hero' }, el('div', {}, el('h2', { text:'Project assignments' }), el('div', { class:'sub', text:'Assignments and bid schedule' })), el('div', { class:'pill', text:act.length+' active job'+(act.length === 1 ? '' : 's') })));
+  v.append(el('div', { class:'chips' },
+    el('span', { class:'chip-s'+(needPm ? ' bad' : ' ok'), text: needPm ? 'PM needed: '+needPm : 'Every active job has a PM' }),
+    el('span', { class:'chip-s', text:'Proposals due in next 30 days: '+soon }),
+    nxt ? el('span', { class:'chip-s', text:'Next up: '+nxt.j.client+' — '+nxt.n.l+' '+fmtD(nxt.n.d) }) : null));
+  const q = el('input', { type:'search', placeholder:'Search client, notes, 470 #…', value:S.q, style:'min-width:220px' });
+  const stSel = el('select', {}, [['active','Active jobs'],['submitted','Submitted'],['awarded','Awarded'],['closed','Lost / No bid'],['all','All jobs']].map(([v2,l])=>el('option', { value:v2, text:l, selected:S.stage === v2 })));
+  const pmSel = el('select', {}, el('option', { value:'', text:'All PMs' }), el('option', { value:'__none__', text:'No PM assigned', selected:S.pm === '__none__' }), staffList().filter(p=>p.active !== false || jobsAll().some(j=>j.pms && j.pms[p.id])).map(p=>el('option', { value:p.id, text:p.name, selected:S.pm === p.id })));
+  const soSel = el('select', {}, [['next','Sort: next deadline'],['due','Sort: proposal due'],['client','Sort: client A–Z']].map(([v2,l])=>el('option', { value:v2, text:l, selected:S.sort === v2 })));
+  const body = el('div'); 
+  const draw = ()=>{ S.q = q.value; S.stage = stSel.value; S.pm = pmSel.value; S.sort = soSel.value; body.innerHTML = ''; drawJobTables(body); };
+  [q, stSel, pmSel, soSel].forEach(x=>x.addEventListener(x === q ? 'input' : 'change', draw));
+  v.append(el('div', { class:'bar' }, el('button', { class:'btn accent', text:'+ Add job', onclick:()=>openJobModal() }), q, stSel, pmSel, soSel, el('span', { style:'flex:1' }), el('button', { class:'btn', text:'Print / PDF', onclick:printJobs })), body);
+  drawJobTables(body);
+}
+function drawJobTables(body){
+  const list = filteredJobs();
+  if(!list.length){ body.append(el('div', { class:'empty', text:'No jobs match these filters.' })); return; }
+  const tb = el('tbody');
+  list.forEach(j=>{
+    const tr = el('tr', { class:'jr', onclick:()=>openJobModal(j.id) },
+      el('td', { class:'cl' }, el('b', { text:j.client || '(no client)' }), j.title ? el('div', { class:'desc', text:j.title }) : null, el('span', { class:'stg '+stgClass(j.stage || 'Pre-bid'), text:j.stage || 'Pre-bid' })),
+      el('td', {}, wtCell(j)), el('td', {}, pmCell(j)), el('td', {}, dueCell(j)), el('td', { text:j.notes || '' }), el('td', {}, postCell(j)));
+    tb.append(tr);
+  });
+  body.append(el('div', { class:'wrap' }, el('table', { class:'ej' }, el('thead', {}, el('tr', {}, ['District / client','Walkthrough','Assigned staff','Proposal due','Notes','Posting'].map(h=>el('th', { text:h })))), tb)));
+  const qa = list.filter(j=>j.qDate || j.cDate);
+  if(qa.length){
+    const tb2 = el('tbody');
+    qa.forEach(j=>tb2.append(el('tr', { class:'jr', onclick:()=>openJobModal(j.id) }, el('td', { class:'cl' }, el('b', { text:j.client })),
+      el('td', {}, j.qDate ? fmtDT(j.qDate, j.qTime) : el('span', { class:'tbd', text:'TBD' }), j.qDate && isActive(j) ? (soonBadge(j.qDate, false) || '') : ''),
+      el('td', {}, j.cDate ? fmtDT(j.cDate, j.cTime) : el('span', { class:'tbd', text:'TBD' })))));
+    body.append(el('h3', { class:'sec', text:'Questions and clarifications' }), el('div', { class:'wrap' }, el('table', { class:'ej' }, el('thead', {}, el('tr', {}, ['District / client','Questions due','Clarifications posted'].map(h=>el('th', { text:h })))), tb2)));
+  }
+  body.append(el('p', { class:'muted', style:'margin-top:10px', text:'All times Eastern. TBD indicates information pending. Click any row to edit; click the staff cell to assign PMs.' }));
+}
+
+// ---- assign PMs quickly
+function pmBoxes(j){
+  const wrap = el('div', { class:'pms' }), boxes = [];
+  staffList().filter(p=>p.active !== false || (j && j.pms && j.pms[p.id])).forEach(p=>{
+    const cb = el('input', { type:'checkbox', checked: !!(j && j.pms && j.pms[p.id]) }); cb.dataset.pid = p.id; boxes.push(cb); wrap.append(el('label', {}, cb, p.name));
+  });
+  if(!boxes.length) wrap.append(el('span', { class:'muted', text:'No project managers yet — add them on the Project managers tab.' }));
+  return { wrap, ids:()=>boxes.filter(b=>b.checked).map(b=>b.dataset.pid), all:()=>boxes.map(b=>({ id:b.dataset.pid, on:b.checked })) };
+}
+function openAssignModal(id){
+  const j = jobById(id); if(!j) return; const pb = pmBoxes(j);
+  const box = el('div', {}, el('h2', { text:'Assign project managers' }), el('div', { class:'muted', style:'margin-bottom:10px', text:j.client+(j.title ? ' — '+j.title : '') }), pb.wrap,
+    el('div', { class:'actions' }, el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+      pb.all().forEach(x=>{ const on = !!(j.pms && j.pms[x.id]); if(x.on && !on) setP(['jobs', id, 'pms', x.id], true); if(!x.on && on) delP(['jobs', id, 'pms', x.id]); });
+      setP(['jobs', id, 'updated'], { by: myName(), ts: Date.now() }); closeModal(); } })));
+  openModal(box);
+}
+
+// ---- add / edit job
+function openJobModal(id){
+  const j = id ? jobById(id) : null; if(id && !j) return; const err = el('div', { class:'err' });
+  const cl = el('input', { type:'text', value:j ? (j.client || '') : '', placeholder:'e.g. Uniondale' });
+  const ti = el('input', { type:'text', value:j ? (j.title || '') : '', placeholder:'Short description — e.g. Cat 2 cabling & Wi-Fi' });
+  const stg = el('select', {}, STAGES.map(s=>el('option', { value:s, text:s, selected:(j ? (j.stage || 'Pre-bid') : 'Pre-bid') === s })));
+  const wtT = el('select', {}, Object.keys(WT).map(k=>el('option', { value:k, text:WT[k], selected:(j ? (j.wtType || 'none') : 'none') === k })));
+  const wtD = el('input', { type:'date', value:j ? (j.wtDate || '') : '' }), wtM = el('input', { type:'time', value:j ? (j.wtTime || '') : '' });
+  const pb = pmBoxes(j);
+  const dD = el('input', { type:'date', value:j ? (j.dueDate || '') : '' }), dM = el('input', { type:'time', value:j ? (j.dueTime || '') : '' });
+  const dU = el('input', { type:'checkbox', checked:!!(j && j.dueUnconfirmed) });
+  const qD = el('input', { type:'date', value:j ? (j.qDate || '') : '' }), qM = el('input', { type:'time', value:j ? (j.qTime || '') : '' });
+  const cD = el('input', { type:'date', value:j ? (j.cDate || '') : '' }), cM = el('input', { type:'time', value:j ? (j.cTime || '') : '' });
+  const f4 = el('input', { type:'text', placeholder:'e.g. 270006653', value:j ? (j.form470 || '') : '' });
+  const url = el('input', { type:'text', placeholder:'https://… link to the posting / RFP', value:j ? (j.url || '') : '' });
+  const nt = el('textarea', { rows:'3' }); nt.value = j ? (j.notes || '') : '';
+  const find = el('div', { class:'muted', style:'margin:-4px 0 10px;font-size:12px' }, 'Find it: ', extLink(googleFind(j ? j.client : 'district name'), 'web search', 'find'), ' · ', extLink(LINK_USAC, 'USAC E-Rate portal', 'find'), ' · ', extLink(LINK_GOVLY, 'Govly E-Rate listings', 'find'));
+  const box = el('div', {}, el('h2', { text:j ? 'Edit job' : 'Add job' }), two(fld('District / client', cl), fld('Stage', stg)), fld('Description', ti),
+    two(fld('Walkthrough', wtT), el('div')), two(fld('Walkthrough date', wtD), fld('Walkthrough time', wtM)),
+    el('div', { class:'fld' }, el('label', { class:'l', text:'Assigned project managers' }), pb.wrap),
+    two(fld('Proposal due date', dD), fld('Proposal due time', dM)),
+    el('label', { style:'display:flex;gap:6px;align-items:center;margin:-4px 0 10px' }, dU, 'Date not confirmed yet (shows highlighted)'),
+    two(fld('Questions due', qD), fld('Questions due time', qM)), two(fld('Clarifications posted', cD), fld('Clarifications time', cM)),
+    two(fld('Form 470 #', f4), fld('Posting link', url)), find, fld('Notes', nt), err);
+  const acts = el('div', { class:'actions' });
+  if(j) acts.append(el('button', { class:'btn small danger', text:'Delete', onclick:()=>{ if(confirm('Delete “'+(j.client || 'this job')+'” permanently? (To keep a record, set its stage to Lost or No bid instead.)')){ delP(['jobs', id]); closeModal(); } } }));
+  acts.append(el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+    const client = cl.value.trim(); if(!client){ err.textContent = 'Enter the district / client.'; return; }
+    const u = safeUrl(url.value); if(u === null){ err.textContent = 'The posting link must be a web address (https://…).'; return; }
+    const jid = id || 'e'+uid(); const pms = {}; pb.ids().forEach(p=>{ pms[p] = true; });
+    setP(['jobs', jid], { id:jid, client, title:ti.value.trim(), stage:stg.value, wtType:wtT.value, wtDate:wtD.value, wtTime:wtM.value, pms, dueDate:dD.value, dueTime:dM.value, dueUnconfirmed: !!(dU.checked && dD.value),
+      qDate:qD.value, qTime:qM.value, cDate:cD.value, cTime:cM.value, form470:f4.value.trim(), url:u || '', notes:nt.value.trim(), created: j ? (j.created || Date.now()) : Date.now(), updated:{ by:myName(), ts:Date.now() } });
+    closeModal(); } }));
+  box.append(acts); if(j && j.updated && j.updated.ts) box.append(el('div', { class:'muted', style:'margin-top:8px;font-size:11.5px', text:'Last edited '+new Date(j.updated.ts).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })+(j.updated.by ? ' by '+j.updated.by : '') }));
+  openModal(box);
+}
+
+// ================= POTENTIAL E-RATE JOBS =================
+const CATS = ['Structured cabling / fiber','Network install (switches, Wi-Fi)','Equipment only','Surveillance / security','Other'];
+function renderLeads(v){
+  S.leadsViewed = true;
+  v.append(el('div', { class:'hero' }, el('div', {}, el('h2', { text:'Potential E-Rate jobs' }), el('div', { class:'sub', text:'Open Form 470 requests that could be a fit for NCD — add, pursue or pass' }))));
+  v.append(el('div', { class:'infobox' }, el('b', { text:'How to read this. ' }), 'Fit is scored against what NCD does (structured cabling and fiber, video surveillance, access control, lockdown alarms, integrated security — per ncdcom.com). ',
+    el('b', { text:'Heads up: ' }), 'cameras, access control and lockdown are generally not E-Rate-eligible, so E-Rate work for NCD mostly comes through cabling, fiber and installation labor (Category 2). Carrier internet/WAN postings are skipped. ',
+    'Every morning the site checks USAC’s public Form 470 data for new postings in ', (doc.sync && doc.sync.states) || 'NY, FL', ' and adds the ones that look like NCD work. Scores come from the posting text, so open the posting and RFP to confirm scope. Respond-by dates come from the listing; confirm in the RFP. More sources: ', extLink(LINK_GOVLY, 'Govly’s public E-Rate list'), ' · ', extLink(LINK_USAC, 'USAC portal'), '.'));
+  const sy = doc.sync || null;
+  const syncBox = el('div', { class:'muted', style:'font-size:12.5px;margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap' });
+  if(sy && sy.last){
+    const when = new Date(sy.lastOk || sy.last).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+    if(sy.ok) syncBox.append(el('span', {}, 'Last checked ', el('b', { text:when }), ' · ', sy.checked+' posting'+(sy.checked === 1 ? '' : 's')+' scanned · ', (sy.added || 0)+' new added'));
+    else syncBox.append(el('span', { style:'color:#9a3a22' }, 'Last check failed ('+(sy.msg || 'unknown error')+'). '+(sy.lastOk ? 'Last good check: '+when+'.' : 'It will retry automatically.')));
+  } else syncBox.append(el('span', { text:'First automatic check is queued — it runs shortly after the site starts, then every morning.' }));
+  const chk = el('button', { class:'btn small', text:'Check now', onclick:()=>{
+    chk.disabled = true; chk.textContent = 'Checking…';
+    fetch('/api/erate-sync', { method:'POST' }).then(r=>r.json().then(j=>({ s:r.status, j }))).then(({ s:st, j })=>{
+      if(st === 429) toast(j.error || 'Checked a moment ago.');
+      else if(j.busy) toast('A check is already running.');
+      else if(j.notSeeded) toast('Open the Active jobs tab first, then try again.');
+      else if(j.ok) toast(j.added ? j.added+' new posting'+(j.added === 1 ? '' : 's')+' added.' : 'Checked — nothing new right now.');
+      else toast('Check failed: '+(j.msg || 'unknown error'));
+      setTimeout(()=>{ chk.disabled = false; chk.textContent = 'Check now'; }, 1500);
+    }).catch(()=>{ toast('Could not reach the server.'); chk.disabled = false; chk.textContent = 'Check now'; });
+  } });
+  syncBox.append(chk); v.append(syncBox);
+  const cb = el('input', { type:'checkbox', checked:S.showPassed }); cb.addEventListener('change', ()=>{ S.showPassed = cb.checked; renderAll(); });
+  const fs = el('select', {}); [['hm','High + Medium fit'],['h','High fit only'],['all','All fits (incl. Low)']].forEach(([k,t])=>fs.append(el('option', { value:k, text:t, selected:S.fit === k }))); fs.addEventListener('change', ()=>{ S.fit = fs.value; renderAll(); });
+  v.append(el('div', { class:'bar' }, el('button', { class:'btn accent', text:'+ Add lead', onclick:()=>openLeadModal() }), fs, el('label', { class:'muted' }, cb, ' Show passed leads')));
+  const rank = { High:0, Medium:1, Low:2 };
+  const all0 = leadsAll().filter(l=>S.showPassed || l.status !== 'Passed');
+  const fitOk = l=>S.fit === 'all' || (S.fit === 'h' ? l.fit === 'High' : l.fit !== 'Low') || l.status === 'Pursuing';
+  const hiddenLow = all0.filter(l=>!fitOk(l)).length;
+  const list = all0.filter(fitOk).sort((a,b)=>((a.status === 'Pursuing') - (b.status === 'Pursuing')) || (rank[a.fit] - rank[b.fit]) || ((a.respondBy || '9999') < (b.respondBy || '9999') ? -1 : 1));
+  if(!list.length){ v.append(el('div', { class:'empty', text: hiddenLow ? 'No leads at this fit level. '+hiddenLow+' hidden by the fit filter.' : 'No leads yet. Add one with “+ Add lead”.' })); return; }
+  const g = el('div', { class:'leadgrid' });
+  list.forEach(l=>{
+    const links = el('div', { style:'display:flex;gap:12px;flex-wrap:wrap' });
+    const u1 = safeUrl(l.url), u2 = safeUrl(l.url2); if(u1) links.append(extLink(u1, 'Form 470 / posting ↗')); if(u2) links.append(extLink(u2, 'Listing ↗'));
+    const d = l.respondBy ? daysUntil(l.respondBy) : null;
+    const card = el('div', { class:'lead '+(l.status === 'Pursuing' ? 'pursuing' : l.status === 'Passed' ? 'passed' : '') },
+      el('div', { style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, el('span', { class:'fit '+(l.fit || 'Low'), text:(l.fit || 'Low')+' fit' }), l.category ? el('span', { class:'tagc', text:l.category }) : null, l.status && l.status !== 'New' ? el('span', { class:'tagc', text:l.status }) : null, isNewLead(l) ? el('span', { class:'newb', text:'NEW' }) : null, l.auto && !isNewLead(l) ? el('span', { class:'tagc', text:'auto-found' }) : null),
+      el('h4', { text:l.client }), el('div', { class:'loc', text:[l.location, l.title].filter(Boolean).join(' · ') }),
+      l.fitNote ? el('div', { class:'fitn', text:l.fitNote }) : null,
+      el('div', { class:'loc' }, l.respondBy ? 'Respond by '+fmtD(l.respondBy)+(d != null ? (d < 0 ? ' (passed)' : d === 0 ? ' (today)' : ' ('+d+' day'+(d === 1 ? '' : 's')+' left)') : '') : 'Respond-by date TBD', l.form470 ? '  ·  Form 470 #'+l.form470 : ''),
+      links);
+    const acts = el('div', { class:'acts' });
+    if(l.status !== 'Pursuing') acts.append(el('button', { class:'btn small accent', text:'Pursue → add to Jobs', onclick:()=>promoteLead(l.id) }));
+    else acts.append(el('span', { class:'muted', text:'Added to Active jobs' }));
+    if(l.status !== 'Passed' && l.status !== 'Pursuing') acts.append(el('button', { class:'btn small', text:'Pass', onclick:()=>{ setP(['leads', l.id, 'status'], 'Passed'); renderAll(); } }));
+    if(l.status === 'Passed') acts.append(el('button', { class:'btn small', text:'Restore', onclick:()=>{ setP(['leads', l.id, 'status'], 'New'); renderAll(); } }));
+    acts.append(el('button', { class:'btn small', text:'Edit', onclick:()=>openLeadModal(l.id) }));
+    card.append(acts); g.append(card);
+  });
+  v.append(g);
+  if(hiddenLow) v.append(el('div', { class:'muted', style:'margin-top:10px;font-size:12.5px', text:hiddenLow+' lower-fit lead'+(hiddenLow === 1 ? '' : 's')+' hidden by the fit filter.' }));
+}
+function promoteLead(id){
+  const l = (doc.leads || {})[id]; if(!l) return; const jid = 'e'+uid();
+  setP(['jobs', jid], { id:jid, client:l.client, title:l.title || '', stage:'Pre-bid', wtType:'tbd', wtDate:'', wtTime:'', pms:{}, dueDate:l.respondBy || '', dueTime:'', dueUnconfirmed: !!l.respondBy, qDate:'', qTime:'', cDate:'', cTime:'', form470:l.form470 || '', url:l.url || '', notes:'From Potential E-Rate jobs'+(l.respondBy ? ' — respond-by '+fmtD(l.respondBy)+' came from the listing; confirm in the RFP.' : '.'), created:Date.now(), updated:{ by:myName(), ts:Date.now() } });
+  setP(['leads', id, 'status'], 'Pursuing'); setP(['leads', id, 'jobId'], jid); toast('Added to Active jobs — assign a PM there.'); renderAll();
+}
+function openLeadModal(id){
+  const l = id ? (doc.leads || {})[id] : null; if(id && !l) return; const err = el('div', { class:'err' });
+  const cl = el('input', { type:'text', value:l ? l.client : '' }), lo = el('input', { type:'text', value:l ? (l.location || '') : '', placeholder:'e.g. Nassau County, NY' }), ti = el('input', { type:'text', value:l ? (l.title || '') : '', placeholder:'What they are asking for' });
+  const ca = el('select', {}, CATS.map(c=>el('option', { value:c, text:c, selected:(l ? l.category : CATS[0]) === c })));
+  const fi = el('select', {}, ['High','Medium','Low'].map(c=>el('option', { value:c, text:c+' fit', selected:(l ? l.fit : 'Medium') === c })));
+  const fn = el('textarea', { rows:'3', placeholder:'Why it fits (or doesn’t) — scope, install work, brands, etc.' }); fn.value = l ? (l.fitNote || '') : '';
+  const rb = el('input', { type:'date', value:l ? (l.respondBy || '') : '' }), f4 = el('input', { type:'text', value:l ? (l.form470 || '') : '' });
+  const u1 = el('input', { type:'text', placeholder:'https://…', value:l ? (l.url || '') : '' }), u2 = el('input', { type:'text', placeholder:'https://…', value:l ? (l.url2 || '') : '' });
+  const box = el('div', {}, el('h2', { text:l ? 'Edit lead' : 'Add lead' }), fld('District / organization', cl), two(fld('Location', lo), fld('Category', ca)), fld('What they are requesting', ti), two(fld('NCD fit', fi), fld('Respond-by date', rb)), fld('Fit notes', fn), two(fld('Form 470 #', f4), el('div')), fld('Form 470 / posting link', u1), fld('Second link (listing, RFP)', u2), err);
+  const acts = el('div', { class:'actions' });
+  if(l) acts.append(el('button', { class:'btn small danger', text:'Delete', onclick:()=>{ if(confirm('Delete this lead?')){ delP(['leads', id]); closeModal(); } } }));
+  acts.append(el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+    const client = cl.value.trim(); if(!client){ err.textContent = 'Enter the district / organization.'; return; }
+    const a = safeUrl(u1.value), b = safeUrl(u2.value); if(a === null || b === null){ err.textContent = 'Links must be web addresses (https://…).'; return; }
+    const lid = id || 'l'+uid();
+    setP(['leads', lid], Object.assign({}, l || {}, { id:lid, client, location:lo.value.trim(), title:ti.value.trim(), category:ca.value, fit:fi.value, fitNote:fn.value.trim(), respondBy:rb.value, form470:f4.value.trim(), url:a || '', url2:b || '', status: l ? (l.status || 'New') : 'New', created: l ? (l.created || Date.now()) : Date.now() }));
+    closeModal(); } }));
+  box.append(acts); openModal(box);
+}
+
+// ================= PROJECT MANAGERS =================
+function renderPMs(v){
+  const list = staffList(); const act = jobsAll().filter(isActive);
+  v.append(el('div', { class:'bar' }, el('button', { class:'btn accent', text:'+ Add person', onclick:()=>openStaffModal() }), el('span', { class:'muted', text:'People who can be assigned to E-Rate jobs. Inactive people disappear from the pickers but stay on jobs they already hold.' })));
+  const tb = el('tbody');
+  list.forEach((p,i)=>{
+    const mine = act.filter(j=>j.pms && j.pms[p.id]);
+    tb.append(el('tr', { class: p.active === false ? 'arch' : '' }, el('td', {}, el('b', { text:p.name })), el('td', { text:String(mine.length) }), el('td', { text:mine.map(j=>j.client).join(', ') }), el('td', { class:'muted', text:p.note || '' }),
+      el('td', { style:'white-space:nowrap' }, el('button', { class:'btn small', text:'▲', disabled:i === 0, onclick:()=>moveStaff(list, i, -1) }), ' ', el('button', { class:'btn small', text:'▼', disabled:i === list.length-1, onclick:()=>moveStaff(list, i, 1) }), ' ', el('button', { class:'btn small', text:'Edit', onclick:()=>openStaffModal(p.id) }))));
+  });
+  v.append(el('table', { class:'plain' }, el('thead', {}, el('tr', {}, ['Name','Active jobs','Working on','Notes',''].map(h=>el('th', { text:h })))), tb));
+}
+function moveStaff(list, i, dir){ const j = i+dir; if(j < 0 || j >= list.length) return; const a = list.slice(); [a[i], a[j]] = [a[j], a[i]]; a.forEach((p,k)=>{ if(p.order !== k+1) setP(['staff', p.id, 'order'], k+1); }); renderAll(); }
+function openStaffModal(id){
+  const p = id ? staffById(id) : null, err = el('div', { class:'err' });
+  const nm = el('input', { type:'text', value:p ? p.name : '', placeholder:'e.g. Paul' }), nt = el('input', { type:'text', value:p ? (p.note || '') : '' }), ac = el('input', { type:'checkbox', checked:!p || p.active !== false });
+  const box = el('div', {}, el('h2', { text:p ? 'Edit person' : 'Add person' }), fld('Name', nm), fld('Note (optional)', nt), el('label', { style:'display:flex;gap:6px;align-items:center;margin-bottom:6px' }, ac, 'Active (shows in the PM pickers)'), err);
+  box.append(el('div', { class:'actions' }, el('span', { class:'sp' }), el('button', { class:'btn', text:'Cancel', onclick:closeModal }), el('button', { class:'btn accent', text:'Save', onclick:()=>{
+    const name = nm.value.trim(); if(!name){ err.textContent = 'Enter a name.'; return; }
+    if(staffList().some(x=>x.id !== id && x.name.toLowerCase() === name.toLowerCase())){ err.textContent = 'Someone with that name is already listed.'; return; }
+    const pid = id || 's'+uid(); setP(['staff', pid], { id:pid, name, note:nt.value.trim(), active:ac.checked, order: p ? p.order : (staffList().reduce((a,x)=>Math.max(a, x.order || 0), 0)+1) }); closeModal(); } }))); openModal(box);
+}
+
+// ================= PRINT =================
+function printJobs(){
+  const esc = s=>String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const list = filteredJobs(), act = jobsAll().filter(isActive).length;
+  const wt = j=>{ const t = j.wtType || 'none'; if(t === 'completed') return 'Completed'; if(t === 'none') return 'None'; if(t === 'tbd') return 'TBD'; const d = fmtDT(j.wtDate, j.wtTime); return (d ? '<b>'+esc(d)+'</b>' : 'TBD')+(t === 'required' ? '<br><b>REQUIRED</b>' : t === 'optional' ? '<br>optional' : ''); };
+  let h = '<div class="pr"><h1>NCD Communications — E-Rate / RFPs</h1><div class="sub">Assignments and bid schedule · '+act+' active job'+(act === 1 ? '' : 's')+' · printed '+esc(new Date().toLocaleDateString())+'</div>';
+  h += '<table class="ej2"><thead><tr><th>District / client</th><th>Walkthrough</th><th>Assigned staff</th><th>Proposal due</th><th>Notes</th></tr></thead><tbody>';
+  list.forEach(j=>{ const ids = pmIds(j); h += '<tr><td class="pn"><b>'+esc(j.client)+'</b>'+(j.title ? '<br>'+esc(j.title) : '')+'</td><td>'+wt(j)+'</td><td>'+(ids.length ? esc(ids.map(i=>staffById(i).name).join(' / ')) : '<b>PM needed</b>')+'</td><td>'+(j.dueDate ? '<b'+(j.dueUnconfirmed ? ' class="warn"' : '')+'>'+esc(fmtD(j.dueDate))+'</b>'+(j.dueTime ? '<br>'+esc(fmtT(j.dueTime)) : '') : '<b>TBD</b>')+'</td><td>'+esc(j.notes || '')+'</td></tr>'; });
+  h += '</tbody></table>';
+  const qa = list.filter(j=>j.qDate || j.cDate);
+  if(qa.length){ h += '<h1 style="margin-top:14px;font-size:16px">Questions and clarifications</h1><table class="ej2"><thead><tr><th>District / client</th><th>Questions due</th><th>Clarifications posted</th></tr></thead><tbody>'; qa.forEach(j=>{ h += '<tr><td class="pn">'+esc(j.client)+'</td><td>'+(j.qDate ? esc(fmtDT(j.qDate, j.qTime)) : 'TBD')+'</td><td>'+(j.cDate ? esc(fmtDT(j.cDate, j.cTime)) : 'TBD')+'</td></tr>'; }); h += '</tbody></table>'; }
+  h += '<div class="foot">All times Eastern. TBD indicates information pending.</div></div>';
+  $('#printRoot').innerHTML = h; document.body.classList.add('printing');
+  const done = ()=>{ document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); setTimeout(()=>window.print(), 80);
+}
+
+// ================= INIT =================
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click', ()=>showTab(b.dataset.tab)));
+const whoInput = $('#whoName'); whoInput.value = myName();
+whoInput.addEventListener('change', ()=>{ try{ localStorage.setItem('erate-name', whoInput.value.trim()); }catch(e){} });
+$('#ovl').addEventListener('mousedown', e=>{ if(e.target.id === 'ovl') closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && $('#ovl').classList.contains('open')) closeModal(); });
+window.addEventListener('beforeunload', e=>{ if(queue.length || inflight){ e.preventDefault(); e.returnValue = ''; } });
+pull(true);
+})();
+</script>
+</body>
+</html>
